@@ -68,7 +68,7 @@ public class Main extends Application {
      */
     @Override
     public void start(Stage stage) {
-        MainView view = new MainView();
+        MainView view = new MainView(CONTROLLER);
 
         // Результат приходит из worker-потока — перебрасываем в JavaFX Application Thread
         CONTROLLER.setOnResultReady(resultFile ->

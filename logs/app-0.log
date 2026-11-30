@@ -156,3 +156,5 @@ fractalcipher.exception.EncryptionFailedException: Траектория карт
 [2026-11-30 11:08:52] [INFO   ] [AppLogger] Сгенерирован и сохранен новый ключ: C:\Users\Samoslon\Documents\для проекта 2\Warframe0000_jpg_encrypted.key
 [2026-11-30 11:08:54] [INFO   ] [AppLogger] Зашифровано: Warframe0000_jpg_encrypted.png (burning ship + rossler)
 [2026-11-30 11:08:54] [INFO   ] [AppLogger] --- Операция успешно завершена ---
+[2026-11-30 14:43:36] [INFO   ] [AppLogger] Запуск поиска устройств в сети...
+[2026-11-30 14:43:38] [INFO   ] [AppLogger] Найдено устройств: 0

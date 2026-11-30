@@ -11,12 +11,17 @@ import fractalcipher.model.EncryptionKey;
 import fractalcipher.model.KeyManager;
 import fractalcipher.model.diffusion.DiffusionSourceFactory;
 import fractalcipher.model.permutation.PermutationSourceFactory;
+import fractalcipher.network.EcdhKeyExchange;
+import fractalcipher.network.NetworkTransferManager;
 import fractalcipher.utils.CipherUtils;
 import fractalcipher.utils.AppLogger;
 import fractalcipher.view.ConsoleView;
 import fractalcipher.view.ImageView;
 
 import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -132,8 +137,12 @@ public class CipherController {
                 }
 
                 // === СЕТЕВЫЕ РЕЖИМЫ (ЗАГЛУШКИ) ===
-                case NETWORK_SEND -> runNetworkSendStub(perm, diff, targetIp);
-                case NETWORK_RECEIVE -> runNetworkReceiveStub();
+                case NETWORK_SEND -> runNetworkSend(perm, diff, input, targetIp);
+                case NETWORK_RECEIVE -> {
+                    // Запускаем UDP-слушатель, чтобы отправитель мог нас найти
+                    NetworkTransferManager.startDiscoveryListener();
+                    runNetworkReceive(output);
+                }
             }
             AppLogger.info("--- Операция успешно завершена ---");
         } catch (Throwable t) {
@@ -144,41 +153,133 @@ public class CipherController {
     }
 
     // ==================================================================
-    //  СЕТЕВЫЕ РЕЖИМЫ (ЗАГЛУШКИ)
+    //  СЕТЕВЫЕ РЕЖИМЫ (РЕАЛЬНАЯ ЛОГИКА)
     // ==================================================================
 
     /**
-     * Заглушка режима «Отправить». Пользователь ввел IP получателя и выбрал алгоритмы.
+     * Вызывается из MainView по нажатию кнопки "Найти".
+     * Сканирует сеть и возвращает список доступных IP.
      */
-    private void runNetworkSendStub(PermutationMode perm, DiffusionMode diff, String targetIp) {
-        if (targetIp == null || targetIp.trim().isEmpty()) {
-            view.showError("Введите IP-адрес получателя.\nОн отображается у получателя в режиме «Получить».");
-            return;
-        }
-        String permName = (perm != null) ? perm.getName() : "—";
-        String diffName = (diff != null) ? diff.getName() : "—";
-
-        AppLogger.warning("Вызван режим 'Отправить' (IP получателя: " + targetIp
-                + ", perm: " + permName + ", diff: " + diffName + "). Сетевой модуль в разработке.");
-
-        view.showError(
-                "Сетевой модуль в разработке.\n\n" +
-                        "Попытка отправки на " + targetIp + " появится в следующей версии.\n" +
-                        "Выбранные алгоритмы: " + permName + " + " + diffName);
+    public List<String> discoverNetworkDevices() {
+        AppLogger.info("Запуск поиска устройств в сети...");
+        List<String> ips = NetworkTransferManager.discoverReceivers(2500);
+        AppLogger.info("Найдено устройств: " + ips.size());
+        return ips;
     }
 
     /**
-     * Заглушка режима «Получить». Показывает пользователю его IP и ждет.
+     * Режим отправителя: подключается, обменивается ключами ECDH,
+     * шифрует файл и отправляет его.
      */
-    private void runNetworkReceiveStub() {
-        String myIp = CipherUtils.getLocalIpAddress();
-        AppLogger.warning("Вызван режим 'Получить' (Ваш IP: " + myIp + "). Сетевой модуль в разработке.");
+    private void runNetworkSend(PermutationMode perm, DiffusionMode diff, File inputFile, String targetIp) {
+        if (targetIp == null || targetIp.trim().isEmpty()) {
+            view.showError("Введите IP-адрес получателя.");
+            return;
+        }
+        if (inputFile == null || perm == null || diff == null) {
+            view.showError("Для отправки нужен файл, перестановка и диффузия.");
+            return;
+        }
 
-        view.showError(
-                "Сетевой модуль в разработке.\n\n" +
-                        "Ваш IP-адрес для получения:\n  " + myIp + "\n\n" +
-                        "Сообщите его тому, кто будет отправлять файл (режим «Отправить»).\n" +
-                        "Ожидание подключения появится в следующей версии.");
+        AppLogger.info("Сетевой режим: ОТПРАВИТЕЛЬ. Подключение к " + targetIp);
+        System.out.println("Подключение к " + targetIp + ":" + NetworkTransferManager.DEFAULT_PORT + "...");
+
+        try {
+            EcdhKeyExchange ecdh = new EcdhKeyExchange();
+
+            // 1. Подключаемся и обмениваемся ключами (получаем masterKey)
+            try (NetworkTransferManager.SenderSession session = NetworkTransferManager.connectAsSender(targetIp, NetworkTransferManager.DEFAULT_PORT, ecdh)) {
+                byte[] masterKey = session.getMasterKey();
+                AppLogger.info("ECDH обмен успешно завершен. Ключ сгенерирован.");
+
+                // 2. Шифруем файл
+                Image image = Image.loadFromFile(inputFile.getName(), inputFile.getName(), inputFile);
+                Map<String, Double> permParams = CipherUtils.buildPermParams(masterKey, perm.getName());
+                Map<String, Double> diffParams = CipherUtils.buildDiffParams(masterKey, diff.getName());
+                permParams.put("isParallel", 1.0);
+                diffParams.put("isParallel", 1.0);
+
+                FractalChaosCipher cipher = new FractalChaosCipher(
+                        "net", perm.getName() + "+" + diff.getName(),
+                        permutationFactory.get(perm.getName()), diffusionFactory.get(diff.getName()),
+                        permParams, diffParams
+                );
+                Image encrypted = handleEncrypt(cipher, image);
+
+                // 3. Конвертируем в байты и формируем пакет
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                ImageIO.write(encrypted.getImage(), "png", baos);
+                NetworkTransferManager.NetworkPacket packet = new NetworkTransferManager.NetworkPacket(
+                        perm.getName(), diff.getName(), inputFile.getName(), baos.toByteArray());
+
+                // 4. Отправляем
+                session.sendPacket(packet);
+
+                // 5. Сохраняем локальную копию зашифрованного файла (для UI)
+                File localEncrypted = new File(inputFile.getParent(), CipherUtils.safeStem(inputFile.getName()) + "_encrypted_net.png");
+                ImageIO.write(encrypted.getImage(), "png", localEncrypted);
+
+                if (onResultReady != null) onResultReady.accept(localEncrypted);
+                AppLogger.info("Файл успешно отправлен получателю " + targetIp);
+                view.showError("Файл успешно отправлен на " + targetIp + "\n\nЗашифрованная копия сохранена: " + localEncrypted.getName());
+            }
+        } catch (Exception e) {
+            AppLogger.error("Ошибка сетевого режима (Отправитель)", e);
+            view.showError("Сетевая ошибка: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Режим получателя: ожидает подключения, принимает файл и расшифровывает его.
+     */
+    private void runNetworkReceive(File outputDir) {
+        AppLogger.info("Сетевой режим: ПОЛУЧАТЕЛЬ. Ожидание подключения...");
+        System.out.println("Ожидание подключения на порту " + NetworkTransferManager.DEFAULT_PORT + "...");
+        view.showError("Ожидание подключения отправителя на порту " + NetworkTransferManager.DEFAULT_PORT + "...");
+
+        try {
+            EcdhKeyExchange ecdh = new EcdhKeyExchange();
+
+            // 1. Открываем сервер, ждем отправителя, обмениваемся ключами
+            try (NetworkTransferManager.ReceiverSession session = NetworkTransferManager.openAsReceiver(NetworkTransferManager.DEFAULT_PORT, ecdh)) {
+                byte[] masterKey = session.getMasterKey();
+                AppLogger.info("ECDH обмен успешно завершен. Ключ сгенерирован.");
+
+                // 2. Принимаем пакет
+                NetworkTransferManager.NetworkPacket packet = session.receivePacket();
+                AppLogger.info("Получены данные файла: " + packet.originalFileName()
+                        + " [" + packet.permutationName() + " + " + packet.diffusionName() + "]");
+
+                // 3. Расшифровываем
+                ByteArrayInputStream bais = new ByteArrayInputStream(packet.encryptedImageBytes());
+                BufferedImage encryptedBuffered = ImageIO.read(bais);
+                Image encryptedImage = new Image("net_in", packet.originalFileName(), encryptedBuffered, packet.encryptedImageBytes().length, "png");
+
+                Map<String, Double> permParams = CipherUtils.buildPermParams(masterKey, packet.permutationName());
+                Map<String, Double> diffParams = CipherUtils.buildDiffParams(masterKey, packet.diffusionName());
+                permParams.put("isParallel", 1.0);
+                diffParams.put("isParallel", 1.0);
+
+                FractalChaosCipher cipher = new FractalChaosCipher(
+                        "net", packet.permutationName() + "+" + packet.diffusionName(),
+                        permutationFactory.get(packet.permutationName()), diffusionFactory.get(packet.diffusionName()),
+                        permParams, diffParams
+                );
+                Image decryptedImage = handleDecrypt(cipher, encryptedImage);
+
+                // 4. Сохраняем файл
+                File saveDir = (outputDir != null) ? outputDir : new File(".");
+                File outFile = new File(saveDir, "received_" + packet.originalFileName());
+                ImageIO.write(decryptedImage.getImage(), "png", outFile);
+
+                if (onResultReady != null) onResultReady.accept(outFile);
+                AppLogger.info("Файл успешно получен и расшифрован: " + outFile.getAbsolutePath());
+                view.showError("Файл успешно получен и сохранен:\n" + outFile.getAbsolutePath());
+            }
+        } catch (Exception e) {
+            AppLogger.error("Ошибка сетевого режима (Получатель)", e);
+            view.showError("Сетевая ошибка: " + e.getMessage());
+        }
     }
 
     // ==================================================================

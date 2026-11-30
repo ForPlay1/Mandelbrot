@@ -6,6 +6,7 @@ import fractalcipher.config.DiffusionMode;
 import fractalcipher.config.PermutationMode;
 import fractalcipher.utils.CipherUtils;
 import fractalcipher.utils.AppLogger;
+import fractalcipher.controller.CipherController;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -66,6 +67,8 @@ import java.util.function.Consumer;
  * @see AppSettings
  */
 public class MainView {
+
+    private final CipherController controller; // <-- Ссылка на контроллер
 
     /** Корневой контейнер экрана. */
     private final BorderPane root = new BorderPane();
@@ -135,7 +138,7 @@ public class MainView {
     private VBox networkBox;
     private Label serverIpLabel;
     private HBox clientIpBox;
-    private TextField ipAddressField;
+    private ComboBox<String> ipAddressField; // <-- Меняем на ComboBox
 
     /**
      * СЛОВАРЬ "КНОПКА → ЗНАЧЕНИЕ", который строится при нажатии «Запустить».
@@ -167,7 +170,8 @@ public class MainView {
      * Создаёт экран: регистрирует обработчики, строит левую колонку
      * и область предпросмотра с верхней панелью настроек и переключения.
      */
-    public MainView() {
+    public MainView(CipherController controller) {
+        this.controller = controller;
         registerHandlers();
         root.setLeft(buildSidebar());
         root.setCenter(buildPreviewArea());
@@ -634,16 +638,37 @@ public class MainView {
         // 2. Для ОТПРАВИТЕЛЯ — поле ввода IP получателя + кнопка поиска
         clientIpBox = new HBox(5);
         clientIpBox.setAlignment(Pos.CENTER_LEFT);
-        ipAddressField = new TextField();
-        ipAddressField.setPromptText("IP получателя");
-        ipAddressField.setPrefWidth(140);
+
+        ipAddressField = new ComboBox<>();
+        ipAddressField.setPromptText("Выберите IP получателя");
+        ipAddressField.setPrefWidth(160);
+        ipAddressField.setEditable(true); // Разрешаем вводить вручную, если поиск не сработал
         ipAddressField.setStyle("-fx-background-color: #3a3a3a; -fx-text-fill: white;");
 
         Button findBtn = new Button("Найти");
         findBtn.setStyle("-fx-background-color: #0078d4; -fx-text-fill: white; -fx-font-size: 11px;");
-        findBtn.setOnAction(e -> showAlert(
-                "Автоматический поиск в сети находится в разработке.\n\n" +
-                        "Попросите получателя нажать «Получить» и продиктовать вам его IP-адрес."));
+
+        // Обработчик поиска
+        findBtn.setOnAction(e -> {
+            findBtn.setDisable(true);
+            findBtn.setText("Поиск...");
+
+            // Поиск в отдельном потоке, чтобы не вешать UI
+            new Thread(() -> {
+                List<String> found = controller.discoverNetworkDevices(); // Нужно передать controller в MainView или использовать статик
+                javafx.application.Platform.runLater(() -> {
+                    findBtn.setDisable(false);
+                    findBtn.setText("Найти");
+                    ipAddressField.getItems().setAll(found);
+
+                    if (found.isEmpty()) {
+                        showAlert("Устройства не найдены.\n\nУбедитесь, что получатель нажал «Получить» и находится в той же сети.\nЛибо введите IP вручную.");
+                    } else {
+                        ipAddressField.show(); // Открываем выпадающий список
+                    }
+                });
+            }).start();
+        });
 
         clientIpBox.getChildren().addAll(ipAddressField, findBtn);
         clientIpBox.setVisible(false);
@@ -1222,10 +1247,13 @@ public class MainView {
 
         // IP вводит ТОЛЬКО отправитель
         if (mode == CipherMode.NETWORK_SEND) {
-            String ip = ipAddressField.getText().trim();
+            String ip = ipAddressField.getEditor().getText().trim();
+            if (ip.isEmpty() && ipAddressField.getValue() != null) {
+                ip = ipAddressField.getValue();
+            }
             if (ip.isEmpty()) {
                 showAlert("Введите IP-адрес получателя!\n" +
-                        "Попросите получателя нажать «Получить» — там отобразится его IP.");
+                        "Нажмите кнопку «Найти», чтобы автоматически найти устройства в сети.");
                 return;
             }
             nextParams.put(String.class, ip);
