@@ -44,6 +44,8 @@ package "fractalcipher.config" {
     BENCHMARK
     BENCRYPT
     BENDECRYPT
+    NETWORK_SEND
+    NETWORK_RECEIVE
   }
 
   enum PermutationMode {
@@ -93,17 +95,56 @@ package "fractalcipher.model" {
   }
 }
 
+package "fractalcipher.network" {
+  class EcdhKeyExchange <<Crypto>> {
+    + getPublicKey(): PublicKey
+    + generateSharedSecret(otherKey): byte[]
+  }
+
+  class NetworkTransferManager <<Network>> {
+    + {static} discoverReceivers(timeout): List<String>
+    + {static} startDiscoveryListener(): void
+    + {static} connectAsSender(ip, port, ecdh): SenderSession
+    + {static} openAsReceiver(port, ecdh): ReceiverSession
+  }
+
+  class SenderSession <<Session>> {
+    + getMasterKey(): byte[]
+    + sendPacket(packet): void
+  }
+
+  class ReceiverSession <<Session>> {
+    + getMasterKey(): byte[]
+    + receivePacket(): NetworkPacket
+  }
+
+  class NetworkPacket <<DTO>> {
+    + permutationName: String
+    + diffusionName: String
+    + originalFileName: String
+    + encryptedImageBytes: byte[]
+  }
+
+  SenderSession -up-> NetworkTransferManager
+  ReceiverSession -up-> NetworkTransferManager
+  NetworkTransferManager ..> NetworkPacket : "передает"
+  NetworkTransferManager ..> EcdhKeyExchange : "использует"
+}
+
 package "fractalcipher.controller" {
   class CipherController <<Controller>> {
     + processSelection(userParams): void
+    + discoverNetworkDevices(): List<String>
     - runSingle(...): void
     - runBatchEncrypt(...): void
     - runBenchmark(...): void
+    - runNetworkSend(...): void
+    - runNetworkReceive(...): void
   }
   note bottom of CipherController
-    Оркестратор. Принимает словарь из View,
-    вызывает фабрики, шифр и бенчмарк.
-    Управляет потоками и файлами.
+    Оркестратор. Обрабатывает локальные
+    и сетевые режимы. Использует ECDH
+    для генерации сессионного ключа.
   end note
 }
 
@@ -116,9 +157,9 @@ package "fractalcipher.view" {
     - resolveConflicts(...): Set<File>
   }
   note bottom of MainView
-    Собирает выбор пользователя (enums),
-    обрабатывает конфликты имён файлов
-    и публикует userParams для Controller.
+    Собирает выбор пользователя. Для сети
+    предоставляет ComboBox с найденными IP
+    и кнопку асинхронного поиска.
   end note
 }
 
@@ -155,16 +196,17 @@ package "fractalcipher.run" {
 Cipher <|-- FractalChaosCipher
 Cipher o-- Image : "шифрует"
 
-' Мост между UI и логикой через статический словарь
+' Мост между UI и логикой
 MainView ..> Main : "публикует userParams"
 Main ..> CipherController : "создает и вызывает"
 Main ..> MainView : "запускает UI"
 
-' Контроллер использует фабрики и шифр
+' Контроллер использует фабрики, шифр и сеть
 CipherController --> PermutationSourceFactory
 CipherController --> DiffusionSourceFactory
 CipherController --> Cipher : "вызывает encrypt/decrypt"
 CipherController --> BenchmarkRunner : "запускает"
+CipherController --> NetworkTransferManager : "использует для сети"
 CipherController ..> CipherMode
 CipherController ..> PermutationMode
 CipherController ..> DiffusionMode
@@ -178,6 +220,7 @@ FractalChaosCipher --> EncryptionMode
 MainView ..> CipherMode
 MainView ..> PermutationMode
 MainView ..> DiffusionMode
+MainView ..> CipherController : "вызывает поиск IP"
 
 ' Бенчмарк создает шифры, использует метрики и возвращает DTO
 BenchmarkRunner ..> FractalChaosCipher : "создает"
