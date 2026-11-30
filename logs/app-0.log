@@ -147,3 +147,12 @@ fractalcipher.exception.EncryptionFailedException: Траектория карт
 [2026-11-23 17:05:00] [INFO   ] [AppLogger] Ключ успешно загружен из: C:\Users\dimaz\Downloads\geogebra-export_png_encrypted.key
 [2026-11-23 17:05:01] [INFO   ] [AppLogger] Расшифровано: geogebra-export_png_decrypted.png (dragon + null)
 [2026-11-23 17:05:01] [INFO   ] [AppLogger] --- Операция успешно завершена ---
+[2026-11-30 11:08:23] [INFO   ] [AppLogger] Настройки папок обновлены: CSV=C:\Users\Samoslon\IdeaProjects\Mandelbrot\benchmarks, Keys=рядом с файлом, Logs=C:\Users\Samoslon\IdeaProjects\Mandelbrot\logs
+[2026-11-30 11:08:52] [INFO   ] [AppLogger] Конфликтов имён не обнаружено (режим ENCRYPT, папка: C:\Users\Samoslon\Documents\для проекта 2).
+[2026-11-30 11:08:52] [INFO   ] [AppLogger] --- Запуск операции ---
+[2026-11-30 11:08:52] [INFO   ] [AppLogger] Режим: ENCRYPT, Вход: C:\Users\Samoslon\Documents\для проекта\Warframe0000.jpg
+[2026-11-30 11:08:52] [INFO   ] [AppLogger] Выходная папка: C:\Users\Samoslon\Documents\для проекта 2
+[2026-11-30 11:08:52] [INFO   ] [AppLogger] Шифрование файла: Warframe0000.jpg [burning ship + rossler]
+[2026-11-30 11:08:52] [INFO   ] [AppLogger] Сгенерирован и сохранен новый ключ: C:\Users\Samoslon\Documents\для проекта 2\Warframe0000_jpg_encrypted.key
+[2026-11-30 11:08:54] [INFO   ] [AppLogger] Зашифровано: Warframe0000_jpg_encrypted.png (burning ship + rossler)
+[2026-11-30 11:08:54] [INFO   ] [AppLogger] --- Операция успешно завершена ---

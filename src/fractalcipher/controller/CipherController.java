@@ -83,6 +83,9 @@ public class CipherController {
         DiffusionMode diff = (DiffusionMode) selection.get(DiffusionMode.class);
         File input = (File) selection.get(File.class);
         Path out = (Path) selection.get(Path.class);
+        String targetIp = (String) selection.get(String.class); // Для отправителя
+
+
 
         // Набор исходных файлов, которые нужно ПРОПУСТИТЬ (решение пользователя)
         Set<File> skipFiles = new HashSet<>();
@@ -93,11 +96,19 @@ public class CipherController {
         File output = (out != null) ? out.toFile() : null;
 
         // Защита от некорректного вызова
-        if (mode == null || input == null) {
-            AppLogger.warning("Запуск отменен: не выбран режим или входной файл.");
-            System.out.println("Режим или входной файл не выбраны — выходим.");
+        if (mode == null) {
+            AppLogger.warning("Запуск отменен: не выбран режим.");
+            System.out.println("Режим не выбран — выходим.");
             return;
         }
+
+        // Входной файл не требуется ТОЛЬКО для сетевого режима «Получить»
+        if (mode != CipherMode.NETWORK_RECEIVE && input == null) {
+            AppLogger.warning("Запуск отменен: не выбран входной файл.");
+            System.out.println("Входной файл не выбран — выходим.");
+            return;
+        }
+
 
         AppLogger.info("--- Запуск операции ---");
         AppLogger.info("Режим: " + mode.name() + ", Вход: " + input.getAbsolutePath());
@@ -119,6 +130,10 @@ public class CipherController {
                             diff != null ? diff.getName() : null,
                             input, image, output, skipFiles);
                 }
+
+                // === СЕТЕВЫЕ РЕЖИМЫ (ЗАГЛУШКИ) ===
+                case NETWORK_SEND -> runNetworkSendStub(perm, diff, targetIp);
+                case NETWORK_RECEIVE -> runNetworkReceiveStub();
             }
             AppLogger.info("--- Операция успешно завершена ---");
         } catch (Throwable t) {
@@ -126,6 +141,44 @@ public class CipherController {
             AppLogger.error("--- Операция аварийно завершена ---", t);
             view.showError(safeMsg);
         }
+    }
+
+    // ==================================================================
+    //  СЕТЕВЫЕ РЕЖИМЫ (ЗАГЛУШКИ)
+    // ==================================================================
+
+    /**
+     * Заглушка режима «Отправить». Пользователь ввел IP получателя и выбрал алгоритмы.
+     */
+    private void runNetworkSendStub(PermutationMode perm, DiffusionMode diff, String targetIp) {
+        if (targetIp == null || targetIp.trim().isEmpty()) {
+            view.showError("Введите IP-адрес получателя.\nОн отображается у получателя в режиме «Получить».");
+            return;
+        }
+        String permName = (perm != null) ? perm.getName() : "—";
+        String diffName = (diff != null) ? diff.getName() : "—";
+
+        AppLogger.warning("Вызван режим 'Отправить' (IP получателя: " + targetIp
+                + ", perm: " + permName + ", diff: " + diffName + "). Сетевой модуль в разработке.");
+
+        view.showError(
+                "Сетевой модуль в разработке.\n\n" +
+                        "Попытка отправки на " + targetIp + " появится в следующей версии.\n" +
+                        "Выбранные алгоритмы: " + permName + " + " + diffName);
+    }
+
+    /**
+     * Заглушка режима «Получить». Показывает пользователю его IP и ждет.
+     */
+    private void runNetworkReceiveStub() {
+        String myIp = CipherUtils.getLocalIpAddress();
+        AppLogger.warning("Вызван режим 'Получить' (Ваш IP: " + myIp + "). Сетевой модуль в разработке.");
+
+        view.showError(
+                "Сетевой модуль в разработке.\n\n" +
+                        "Ваш IP-адрес для получения:\n  " + myIp + "\n\n" +
+                        "Сообщите его тому, кто будет отправлять файл (режим «Отправить»).\n" +
+                        "Ожидание подключения появится в следующей версии.");
     }
 
     // ==================================================================

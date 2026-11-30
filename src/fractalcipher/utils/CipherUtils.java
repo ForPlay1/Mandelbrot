@@ -152,4 +152,34 @@ public class CipherUtils {
     public static String safeStem(String fileName) {
         return fileName.replace('.', '_');
     }
+
+    /**
+     * Получает локальный IPv4-адрес текущего компьютера в сети.
+     * Используется для отображения пользователю, чтобы он мог продиктовать
+     * его второму участнику сессии.
+     *
+     * @return строка с IP (например, "192.168.1.5") или "127.0.0.1", если не удалось определить.
+     */
+    public static String getLocalIpAddress() {
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> interfaces = java.net.NetworkInterface.getNetworkInterfaces();
+            while (interfaces.hasMoreElements()) {
+                java.net.NetworkInterface iface = interfaces.nextElement();
+                // Пропускаем выключенные и loopback-интерфейсы
+                if (iface.isLoopback() || !iface.isUp()) continue;
+
+                java.util.Enumeration<java.net.InetAddress> addresses = iface.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    java.net.InetAddress addr = addresses.nextElement();
+                    // Ищем только IPv4
+                    if (addr instanceof java.net.Inet4Address) {
+                        return addr.getHostAddress();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            AppLogger.warning("Не удалось определить локальный IP: " + e.getMessage());
+        }
+        return "127.0.0.1";
+    }
 }

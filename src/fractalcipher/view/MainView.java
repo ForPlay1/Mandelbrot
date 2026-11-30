@@ -131,6 +131,12 @@ public class MainView {
     /** Контейнер зоны выхода. */
     private VBox outputZoneBox;
 
+    // Поля для сетевых режимов
+    private VBox networkBox;
+    private Label serverIpLabel;
+    private HBox clientIpBox;
+    private TextField ipAddressField;
+
     /**
      * СЛОВАРЬ "КНОПКА → ЗНАЧЕНИЕ", который строится при нажатии «Запустить».
      */
@@ -214,6 +220,9 @@ public class MainView {
             case BENCHMARK  -> "Бенчмарк";
             case BENCRYPT   -> "Шифрование папки";
             case BENDECRYPT -> "Расшифровка папки";
+            case NETWORK_SEND    -> "Отправить по сети";
+            case NETWORK_RECEIVE -> "Получить по сети";
+
         };
     }
 
@@ -310,7 +319,6 @@ public class MainView {
         else System.out.println("Нет обработчика для: " + enumKey);
         if (enumKey instanceof CipherMode) {
             modeChosen = true;
-            // смена режима сбрасывает и вход, и выход — они зависят от режима
             inputChosen = false;
             outputChosen = false;
             selectedFile = null;
@@ -318,6 +326,20 @@ public class MainView {
             fileLabel.setText(isFolderMode() ? "Папка не выбрана" : "Файл не выбран");
             outputLabel.setText("Папка результата не выбрана");
             clearPreviewImages();
+
+            CipherMode mode = getSelectedMode();
+            boolean isSender   = (mode == CipherMode.NETWORK_SEND);
+            boolean isReceiver = (mode == CipherMode.NETWORK_RECEIVE);
+
+            if (networkBox != null) {
+                networkBox.setVisible(isSender || isReceiver);
+                networkBox.setManaged(isSender || isReceiver);
+                // Получатель видит свой IP, Отправитель — поле для ввода чужого
+                serverIpLabel.setVisible(isReceiver);
+                serverIpLabel.setManaged(isReceiver);
+                clientIpBox.setVisible(isSender);
+                clientIpBox.setManaged(isSender);
+            }
         }
         updateEnabledState();
     }
@@ -569,11 +591,67 @@ public class MainView {
         GridPane grid = new GridPane();
         grid.setHgap(6);
         grid.setVgap(6);
+
+        //локальные режимы
         addToggle(grid, "Шифрование",     CipherMode.ENCRYPT,    modeGroup, 0, 0);
         addToggle(grid, "Расшифровка",    CipherMode.DECRYPT,    modeGroup, 1, 0);
         addToggle(grid, "Бенчмарк",       CipherMode.BENCHMARK,  modeGroup, 0, 1);
         addToggle(grid, "Шифр. папки",    CipherMode.BENCRYPT,   modeGroup, 1, 1);
         addToggle(grid, "Расшиф. папки",  CipherMode.BENDECRYPT, modeGroup, 0, 2);
+
+        // --- Разделитель ---
+        Separator sep = new Separator();
+        sep.setPadding(new Insets(10, 0, 5, 0));
+        grid.add(sep, 0, 3, 2, 1);
+
+        // --- Сетевые режимы ---
+        Label netLabel = new Label("Обмен по сети (в разработке)");
+        netLabel.setStyle("-fx-text-fill: #f0a500; -fx-font-size: 11px; -fx-padding: 2 0 2 0;");
+        grid.add(netLabel, 0, 4, 2, 1);
+
+        // Отправитель подключается к получателю. Получатель ждет.
+        ToggleButton sendBtn = addToggle(grid, "Отправить", CipherMode.NETWORK_SEND,    modeGroup, 0, 5);
+        ToggleButton recvBtn = addToggle(grid, "Получить",  CipherMode.NETWORK_RECEIVE, modeGroup, 1, 5);
+
+        sendBtn.setTooltip(new Tooltip("Зашифровать изображение и отправить его на указанный IP"));
+        recvBtn.setTooltip(new Tooltip("Показать ваш IP и ждать, пока вам отправят файл"));
+        sendBtn.setOpacity(0.85);
+        recvBtn.setOpacity(0.85);
+
+        // --- Блок сетевых настроек ---
+        networkBox = new VBox(6);
+        networkBox.setVisible(false);
+        networkBox.setManaged(false);
+        networkBox.setPadding(new Insets(5, 0, 5, 0));
+
+        // 1. Для ПОЛУЧАТЕЛЯ — показываем его IP
+        serverIpLabel = new Label("Ваш IP: " + CipherUtils.getLocalIpAddress());
+        serverIpLabel.setStyle("-fx-text-fill: #4caf50; -fx-font-weight: bold; -fx-font-size: 12px;");
+        serverIpLabel.setWrapText(true);
+        serverIpLabel.setVisible(false);
+        serverIpLabel.setManaged(false);
+
+        // 2. Для ОТПРАВИТЕЛЯ — поле ввода IP получателя + кнопка поиска
+        clientIpBox = new HBox(5);
+        clientIpBox.setAlignment(Pos.CENTER_LEFT);
+        ipAddressField = new TextField();
+        ipAddressField.setPromptText("IP получателя");
+        ipAddressField.setPrefWidth(140);
+        ipAddressField.setStyle("-fx-background-color: #3a3a3a; -fx-text-fill: white;");
+
+        Button findBtn = new Button("Найти");
+        findBtn.setStyle("-fx-background-color: #0078d4; -fx-text-fill: white; -fx-font-size: 11px;");
+        findBtn.setOnAction(e -> showAlert(
+                "Автоматический поиск в сети находится в разработке.\n\n" +
+                        "Попросите получателя нажать «Получить» и продиктовать вам его IP-адрес."));
+
+        clientIpBox.getChildren().addAll(ipAddressField, findBtn);
+        clientIpBox.setVisible(false);
+        clientIpBox.setManaged(false);
+
+        networkBox.getChildren().addAll(serverIpLabel, clientIpBox);
+        grid.add(networkBox, 0, 6, 2, 1);
+
         modeGroup.selectToggle(null);
         modeChosen = false;
         return grid;
@@ -628,7 +706,7 @@ public class MainView {
      * @param col    колонка
      * @param row    строка
      */
-    private void addToggle(GridPane grid, String text, Enum<?> value,
+    private ToggleButton addToggle(GridPane grid, String text, Enum<?> value,
                            ToggleGroup group, int col, int row) {
         ToggleButton btn = new ToggleButton(text);
         btn.setToggleGroup(group);
@@ -654,6 +732,7 @@ public class MainView {
         });
 
         grid.add(btn, col, row);
+        return btn;
     }
 
     // ==========================================================
@@ -932,8 +1011,10 @@ public class MainView {
      */
     private void onChooseInput() {
         CipherMode mode = getSelectedMode();
-        if (mode == null) {
-            showAlert("Сначала выберите режим работы.");
+        if (mode == null) { showAlert("Сначала выберите режим работы."); return; }
+
+        if (mode == CipherMode.NETWORK_RECEIVE) {
+            showAlert("В режиме «Получить» входной файл не нужен — данные придут по сети.");
             return;
         }
 
@@ -1085,17 +1166,20 @@ public class MainView {
             return;
         }
 
-        // Для Бенчмарка НЕ ТРЕБУЕТСЯ папка результата
-        boolean needOutput = (mode != CipherMode.BENCHMARK);
+        // Отправителю не нужна папка результата (он отправляет). Получателю не нужен входной файл.
+        boolean needOutput = (mode != CipherMode.BENCHMARK && mode != CipherMode.NETWORK_SEND);
+        boolean needInput  = (mode != CipherMode.NETWORK_RECEIVE);
+        // Методы нужны шифрованию, бенчмарку и ОТПРАВИТЕЛЮ (он шифрует перед отправкой)
+        boolean needMethods = (mode == CipherMode.ENCRYPT || mode == CipherMode.BENCRYPT || mode == CipherMode.NETWORK_SEND);
 
-        // Проверяем базовые требования
-        if (!modeChosen || !inputChosen || selectedFile == null || (needOutput && (!outputChosen || outputDir == null))) {
-            showAlert("Выберите режим и входной файл/папку" + (needOutput ? " и папку результата" : ""));
+        if (!modeChosen
+                || (needInput && (!inputChosen || selectedFile == null))
+                || (needOutput && (!outputChosen || outputDir == null))) {
+            showAlert("Выберите режим" + (needInput ? " и входной файл/папку" : "")
+                    + (needOutput ? " и папку результата" : ""));
             return;
         }
 
-        // Бенчмарк сам перебирает все комбинации — методы не нужны
-        boolean needMethods = (mode == CipherMode.ENCRYPT || mode == CipherMode.BENCRYPT);
         if (needMethods) {
             if (permGroup.getSelectedToggle() == null || diffGroup.getSelectedToggle() == null) {
                 showAlert("Для шифрования необходимо выбрать методы перестановки и диффузии");
@@ -1128,11 +1212,23 @@ public class MainView {
         if (diffGroup.getSelectedToggle() instanceof ToggleButton diffBtn) {
             nextParams.put(DiffusionMode.class, diffBtn.getUserData());
         }
-        nextParams.put(File.class, selectedFile);
 
-        // Передаем папку результата только если она нужна
-        if (needOutput) {
+        if (selectedFile != null) {
+            nextParams.put(File.class, selectedFile);
+        }
+        if (needOutput && outputDir != null) {
             nextParams.put(Path.class, outputDir.toPath());
+        }
+
+        // IP вводит ТОЛЬКО отправитель
+        if (mode == CipherMode.NETWORK_SEND) {
+            String ip = ipAddressField.getText().trim();
+            if (ip.isEmpty()) {
+                showAlert("Введите IP-адрес получателя!\n" +
+                        "Попросите получателя нажать «Получить» — там отобразится его IP.");
+                return;
+            }
+            nextParams.put(String.class, ip);
         }
 
         // Публикуем полностью заполненную карту атомарно для worker-потока
@@ -1422,25 +1518,29 @@ public class MainView {
      */
     private void updateEnabledState() {
         CipherMode mode = getSelectedMode();
-        boolean needOutput = (mode != CipherMode.BENCHMARK);
-        boolean needMethods = (mode == CipherMode.ENCRYPT || mode == CipherMode.BENCRYPT);
+        boolean needOutput  = (mode != CipherMode.BENCHMARK && mode != CipherMode.NETWORK_SEND);
+        boolean needInput   = (mode != CipherMode.NETWORK_RECEIVE);
+        boolean needMethods = (mode == CipherMode.ENCRYPT || mode == CipherMode.BENCRYPT || mode == CipherMode.NETWORK_SEND);
 
         // Перестановка и диффузия — только после выбора режима (и если они вообще нужны)
         setGridDisabled(permutationGrid, !modeChosen || !needMethods);
         setGridDisabled(diffusionGrid,   !modeChosen || !needMethods);
 
-        // Зона входа — только после выбора режима
-        if (dropZoneBox != null)  dropZoneBox.setDisable(!modeChosen);
-        if (chooseButton != null) chooseButton.setDisable(!modeChosen);
+        // Зона входа: доступна только для режимов, которым нужен файл
+        if (dropZoneBox != null) {
+            dropZoneBox.setDisable(!modeChosen || !needInput);
+        }
+        if (chooseButton != null) {
+            chooseButton.setDisable(!modeChosen || !needInput);
+        }
 
-        // Зона выхода — скрываем, если это Бенчмарк
         if (outputZoneBox != null) {
             outputZoneBox.setVisible(needOutput);
             outputZoneBox.setManaged(needOutput);
-            outputZoneBox.setDisable(!needOutput || !(modeChosen && inputChosen));
+            outputZoneBox.setDisable(!needOutput || !modeChosen);
         }
         if (chooseOutputButton != null) {
-            chooseOutputButton.setDisable(!needOutput || !(modeChosen && inputChosen));
+            chooseOutputButton.setDisable(!needOutput || !modeChosen);
         }
         if (outputLabel != null) {
             outputLabel.setVisible(needOutput);
@@ -1451,14 +1551,16 @@ public class MainView {
         if (dropHint != null) {
             if (!modeChosen) {
                 dropHint.setText("Сначала выберите режим");
+            } else if (mode == CipherMode.NETWORK_RECEIVE) {
+                dropHint.setText("Входной файл не требуется — данные придут по сети");
             } else if (mode == CipherMode.BENCHMARK) {
-                dropHint.setText("Перетащите файл ИЛИ папку сюда\nПоддерживаемые форматы: "
+                dropHint.setText("Перетащите файл ИЛИ папку сюда\nФорматы: "
                         + String.join(", ", image_extensions));
             } else if (isFolderMode()) {
-                dropHint.setText("Перетащите папку с изображениями сюда\nПоддерживаемые форматы: "
+                dropHint.setText("Перетащите папку с изображениями\nФорматы: "
                         + String.join(", ", image_extensions));
             } else {
-                dropHint.setText("Перетащите файл сюда\nПоддерживаемые форматы: "
+                dropHint.setText("Перетащите файл сюда\nФорматы: "
                         + String.join(", ", image_extensions));
             }
         }
@@ -1466,7 +1568,8 @@ public class MainView {
         // Подсказки в зоне выхода (если она видима)
         if (outputHint != null && needOutput) {
             if (!modeChosen)          outputHint.setText("Сначала выберите режим");
-            else if (!inputChosen)    outputHint.setText("Сначала выберите входной файл/папку");
+            else if (mode == CipherMode.NETWORK_RECEIVE) outputHint.setText("Выберите папку для сохранения принятого файла");
+            else if (!inputChosen && needInput) outputHint.setText("Сначала выберите входной файл/папку");
             else                      outputHint.setText("Перетащите папку для результата сюда");
         }
 
@@ -1474,11 +1577,12 @@ public class MainView {
         if (runButton != null) {
             boolean methodsChosen = true;
             if (needMethods) {
-                methodsChosen = (permGroup.getSelectedToggle() != null) && (diffGroup.getSelectedToggle() != null);
+                methodsChosen = (permGroup.getSelectedToggle() != null)
+                        && (diffGroup.getSelectedToggle() != null);
             }
             boolean outputIsReady = needOutput ? outputChosen : true;
-            // Кнопка активна, если выбран режим, вход, (выход, если нужен) и (методы, если нужны)
-            runButton.setDisable(!(modeChosen && inputChosen && outputIsReady && methodsChosen));
+            boolean inputIsReady = needInput ? (inputChosen && selectedFile != null) : true;
+            runButton.setDisable(!(modeChosen && inputIsReady && outputIsReady && methodsChosen));
         }
     }
 
