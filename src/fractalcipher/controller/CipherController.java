@@ -66,6 +66,22 @@ public class CipherController {
      */
     private volatile Consumer<File> onResultReady;
 
+    /** Колбэк для сообщений, которые должны быть видны в UI. */
+    private volatile Consumer<String> onMessageReady;
+
+    public void setOnMessageReady(Consumer<String> listener) {
+        this.onMessageReady = listener;
+    }
+
+    private void notifyUser(String message) {
+        Consumer<String> listener = this.onMessageReady;
+        if (listener != null) {
+            listener.accept(message);
+        } else {
+            System.out.println("[Сообщение] " + message);
+        }
+    }
+
     /**
      * Устанавливает обработчик готовности результирующего изображения.
      *
@@ -173,11 +189,11 @@ public class CipherController {
      */
     private void runNetworkSend(PermutationMode perm, DiffusionMode diff, File inputFile, String targetIp) {
         if (targetIp == null || targetIp.trim().isEmpty()) {
-            view.showError("Введите IP-адрес получателя.");
+            notifyUser("Введите IP-адрес получателя.");
             return;
         }
         if (inputFile == null || perm == null || diff == null) {
-            view.showError("Для отправки нужен файл, перестановка и диффузия.");
+            notifyUser("Для отправки нужен файл, перестановка и диффузия.");
             return;
         }
 
@@ -221,11 +237,11 @@ public class CipherController {
 
                 if (onResultReady != null) onResultReady.accept(localEncrypted);
                 AppLogger.info("Файл успешно отправлен получателю " + targetIp);
-                view.showError("Файл успешно отправлен на " + targetIp + "\n\nЗашифрованная копия сохранена: " + localEncrypted.getName());
+                notifyUser("Файл успешно отправлен на " + targetIp + "\n\nЗашифрованная копия сохранена: " + localEncrypted.getName());
             }
         } catch (Exception e) {
             AppLogger.error("Ошибка сетевого режима (Отправитель)", e);
-            view.showError("Сетевая ошибка: " + e.getMessage());
+            notifyUser("Сетевая ошибка: " + e.getMessage());
         }
     }
 
@@ -235,7 +251,7 @@ public class CipherController {
     private void runNetworkReceive(File outputDir) {
         AppLogger.info("Сетевой режим: ПОЛУЧАТЕЛЬ. Ожидание подключения...");
         System.out.println("Ожидание подключения на порту " + NetworkTransferManager.DEFAULT_PORT + "...");
-        view.showError("Ожидание подключения отправителя на порту " + NetworkTransferManager.DEFAULT_PORT + "...");
+        notifyUser("Ожидание подключения отправителя на порту " + NetworkTransferManager.DEFAULT_PORT + "...");
 
         try {
             EcdhKeyExchange ecdh = new EcdhKeyExchange();
@@ -274,11 +290,11 @@ public class CipherController {
 
                 if (onResultReady != null) onResultReady.accept(outFile);
                 AppLogger.info("Файл успешно получен и расшифрован: " + outFile.getAbsolutePath());
-                view.showError("Файл успешно получен и сохранен:\n" + outFile.getAbsolutePath());
+                notifyUser("Файл успешно получен и сохранен:\n" + outFile.getAbsolutePath());
             }
         } catch (Exception e) {
             AppLogger.error("Ошибка сетевого режима (Получатель)", e);
-            view.showError("Сетевая ошибка: " + e.getMessage());
+            notifyUser("Сетевая ошибка: " + e.getMessage());
         }
     }
 

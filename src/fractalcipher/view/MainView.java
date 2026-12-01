@@ -1191,17 +1191,22 @@ public class MainView {
             return;
         }
 
-        // Отправителю не нужна папка результата (он отправляет). Получателю не нужен входной файл.
-        boolean needOutput = (mode != CipherMode.BENCHMARK && mode != CipherMode.NETWORK_SEND);
-        boolean needInput  = (mode != CipherMode.NETWORK_RECEIVE);
-        // Методы нужны шифрованию, бенчмарку и ОТПРАВИТЕЛЮ (он шифрует перед отправкой)
-        boolean needMethods = (mode == CipherMode.ENCRYPT || mode == CipherMode.BENCRYPT || mode == CipherMode.NETWORK_SEND);
+        // === Правила доступности для каждого режима ===
+        // needOutput: false для Бенчмарка (CSV пишется сам) и Отправки (output не нужен)
+        // needInput:  false для Получения (данные придут по сети)
+        // needMethods: методы нужны только для шифрования (ENCRYPT, BENCRYPT, NETWORK_SEND)
+        boolean needOutput  = (mode != CipherMode.BENCHMARK && mode != CipherMode.NETWORK_SEND);
+        boolean needInput   = (mode != CipherMode.NETWORK_RECEIVE);
+        boolean needMethods = (mode == CipherMode.ENCRYPT || mode == CipherMode.BENCRYPT
+                || mode == CipherMode.NETWORK_SEND);
 
+        // === Проверка обязательных полей ===
         if (!modeChosen
-                || (needInput && (!inputChosen || selectedFile == null))
+                || (needInput  && (!inputChosen  || selectedFile == null))
                 || (needOutput && (!outputChosen || outputDir == null))) {
-            showAlert("Выберите режим" + (needInput ? " и входной файл/папку" : "")
-                    + (needOutput ? " и папку результата" : ""));
+            showAlert("Выберите режим"
+                    + (needInput  ? " и входной файл/папку" : "")
+                    + (needOutput ? " и папку результата"  : ""));
             return;
         }
 
@@ -1212,32 +1217,31 @@ public class MainView {
             }
         }
 
-        // Разрешение конфликтов: пользователь выбирает «Заменить / Пропустить»
+        // === Разрешение конфликтов имён — ТОЛЬКО для локальных режимов ===
+        // Для бенчмарка и сетевых режимов конфликтов имён не бывает.
         Set<File> skipFiles = Collections.emptySet();
-        if (mode != CipherMode.BENCHMARK) {
+        if (mode != CipherMode.BENCHMARK
+                && mode != CipherMode.NETWORK_SEND
+                && mode != CipherMode.NETWORK_RECEIVE) {
             Set<File> result = resolveConflicts(mode);
             if (result == null) {
-                AppLogger.warning("Запуск режима " + mode + " отменён пользователем "
-                        + "из-за конфликтов имён.");
-                System.out.println("Запуск отменён.");
-                return;                       // Отмена — не запускаем
+                AppLogger.warning("Запуск режима " + mode + " отменён пользователем.");
+                return;
             }
             skipFiles = result;
         }
 
-        // Новый объект Map = сигнал worker-потоку «есть работа»
+        // === Сборка словаря параметров ===
         Map<Class<?>, Object> nextParams = new HashMap<>();
         nextParams.put(CipherMode.class, mode);
         nextParams.put(File[].class, skipFiles.toArray(new File[0]));
 
-        // Добавляем выбранные методы (если они есть)
         if (permGroup.getSelectedToggle() instanceof ToggleButton permBtn) {
             nextParams.put(PermutationMode.class, permBtn.getUserData());
         }
         if (diffGroup.getSelectedToggle() instanceof ToggleButton diffBtn) {
             nextParams.put(DiffusionMode.class, diffBtn.getUserData());
         }
-
         if (selectedFile != null) {
             nextParams.put(File.class, selectedFile);
         }
@@ -1245,24 +1249,27 @@ public class MainView {
             nextParams.put(Path.class, outputDir.toPath());
         }
 
-        // IP вводит ТОЛЬКО отправитель
+        // === IP — только для отправителя ===
         if (mode == CipherMode.NETWORK_SEND) {
-            String ip = ipAddressField.getEditor().getText().trim();
-            if (ip.isEmpty() && ipAddressField.getValue() != null) {
-                ip = ipAddressField.getValue();
+            String ip = "";
+            if (ipAddressField != null) {
+                String editorText = ipAddressField.getEditor() != null
+                        ? ipAddressField.getEditor().getText().trim() : "";
+                String value = ipAddressField.getValue();
+                ip = !editorText.isEmpty() ? editorText : (value != null ? value.trim() : "");
             }
             if (ip.isEmpty()) {
-                showAlert("Введите IP-адрес получателя!\n" +
-                        "Нажмите кнопку «Найти», чтобы автоматически найти устройства в сети.");
+                showAlert("Введите IP-адрес получателя!\n\n" +
+                        "Нажмите «Найти», чтобы автоматически найти устройства в сети, " +
+                        "или введите IP вручную.");
                 return;
             }
             nextParams.put(String.class, ip);
         }
 
-        // Публикуем полностью заполненную карту атомарно для worker-потока
+        // Публикуем выбор для worker-потока
         userParams = nextParams;
 
-        // Выводим информацию в консоль
         System.out.println("Запуск режима: " + translate(mode));
         if (needMethods) {
             System.out.println("  перестановка = " + nextParams.get(PermutationMode.class));
@@ -1310,6 +1317,12 @@ public class MainView {
      *         пропустить. Пустой набор = заменять всё.
      */
     private Set<File> resolveConflicts(CipherMode mode) {
+        // Защитная проверка: метод имеет смысл только при заданной папке результата
+        if (outputDir == null || selectedFile == null) {
+            AppLogger.warning("resolveConflicts вызван без outputDir/selectedFile — пропускаем.");
+            return new HashSet<>();
+        }
+
         // 1. Собираем источники (как в старом askOverwritePolicy)
         List<File> sources = new ArrayList<>();
         if (mode == CipherMode.BENCRYPT || mode == CipherMode.BENDECRYPT) {
