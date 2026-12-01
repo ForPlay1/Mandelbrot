@@ -1279,9 +1279,20 @@ public class MainView {
         } else {
             System.out.println("  методы будут взяты из файлов ключей (.key)");
         }
-        System.out.println("  вход         = " + selectedFile.getAbsolutePath());
-        if (needOutput) {
+        // Проверка на null для входного файла
+        if (selectedFile != null) {
+            System.out.println("  вход         = " + selectedFile.getAbsolutePath());
+        } else {
+            System.out.println("  вход         = — (данные будут получены по сети)");
+        }
+
+        // Проверка на null для выходной папки
+        if (needOutput && outputDir != null) {
             System.out.println("  результат    = " + outputDir.getAbsolutePath());
+        }
+
+        if (mode == CipherMode.NETWORK_SEND) {
+            System.out.println("  IP получателя = " + nextParams.get(String.class));
         }
     }
 

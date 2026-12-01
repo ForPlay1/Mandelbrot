@@ -170,3 +170,25 @@ fractalcipher.exception.EncryptionFailedException: Траектория карт
 [2026-12-01 12:32:19] [INFO   ] [AppLogger] Найдено устройств: 0
 [2026-12-01 12:37:51] [INFO   ] [AppLogger] Запуск поиска устройств в сети...
 [2026-12-01 12:37:54] [INFO   ] [AppLogger] Найдено устройств: 0
+[2026-12-01 12:50:42] [INFO   ] [AppLogger] Запуск поиска устройств в сети...
+[2026-12-01 12:50:45] [INFO   ] [AppLogger] Найдено устройств: 0
+[2026-12-01 12:51:00] [INFO   ] [AppLogger] --- Запуск операции ---
+[2026-12-01 12:51:00] [INFO   ] [AppLogger] Режим: NETWORK_SEND, Вход: C:\Users\Samoslon\Documents\для проекта\Warframe0000.jpg
+[2026-12-01 12:51:00] [INFO   ] [AppLogger] Сетевой режим: ОТПРАВИТЕЛЬ. Подключение к 192.168.1.195
+[2026-12-01 12:51:02] [SEVERE ] [AppLogger] Ошибка сетевого режима (Отправитель)
+java.net.ConnectException: Connection refused: connect
+	at java.base/sun.nio.ch.Net.connect0(Native Method)
+	at java.base/sun.nio.ch.Net.connect(Net.java:549)
+	at java.base/sun.nio.ch.Net.connect(Net.java:538)
+	at java.base/sun.nio.ch.NioSocketImpl.connect(NioSocketImpl.java:586)
+	at java.base/java.net.SocksSocketImpl.connect(SocksSocketImpl.java:284)
+	at java.base/java.net.Socket.connect(Socket.java:668)
+	at java.base/java.net.Socket.connect(Socket.java:598)
+	at java.base/java.net.Socket.<init>(Socket.java:464)
+	at java.base/java.net.Socket.<init>(Socket.java:276)
+	at fractalcipher.network.NetworkTransferManager.connectAsSender(NetworkTransferManager.java:182)
+	at fractalcipher.controller.CipherController.runNetworkSend(CipherController.java:207)
+	at fractalcipher.controller.CipherController.processSelection(CipherController.java:156)
+	at fractalcipher.run.Main.lambda$main$0(Main.java:112)
+	at java.base/java.lang.Thread.run(Thread.java:1527)
+[2026-12-01 12:51:02] [INFO   ] [AppLogger] --- Операция успешно завершена ---
