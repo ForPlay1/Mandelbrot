@@ -247,3 +247,9 @@ java.net.ConnectException: Connection refused: connect
 [2026-12-02 13:14:23] [INFO   ] [AppLogger] Режим: NETWORK_RECEIVE
 [2026-12-02 13:14:23] [INFO   ] [AppLogger] Выходная папка: C:\Users\Samoslon\Documents\для проекта 2
 [2026-12-02 13:14:23] [INFO   ] [AppLogger] Сетевой режим: ПОЛУЧАТЕЛЬ. Ожидание подключения...
+[2026-12-02 14:46:49] [INFO   ] [AppLogger] --- Запуск операции ---
+[2026-12-02 14:46:49] [INFO   ] [AppLogger] Режим: NETWORK_RECEIVE
+[2026-12-02 14:46:49] [INFO   ] [AppLogger] Выходная папка: C:\Users\Samoslon\Documents\для проекта 2
+[2026-12-02 14:46:49] [INFO   ] [AppLogger] Сетевой режим: ПОЛУЧАТЕЛЬ. Ожидание подключения...
+[2026-12-02 14:47:14] [INFO   ] [AppLogger] Запуск поиска устройств в сети...
+[2026-12-02 14:47:17] [INFO   ] [AppLogger] Найдено устройств: 2

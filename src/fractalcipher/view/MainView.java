@@ -75,8 +75,9 @@ public class MainView {
      */
     private final BorderPane root = new BorderPane();
 
+    /** Основной экран (с превью и пресетами). */
     private Node mainScreenNode;
-
+    /** Экран расширенных настроек (полный список алгоритмов). */
     private Node advancedScreenNode;
 
     /**
@@ -145,6 +146,14 @@ public class MainView {
      */
     private final ToggleGroup presetGroup = new ToggleGroup();
 
+    /** Кнопка бенчмарка (скрыта в обычном режиме). */
+    private ToggleButton benchmarkBtn;
+    /** Кнопка расширенных настроек (скрыта в обычном режиме). */
+    private Button advancedBtn;
+    /** Кнопка возврата из режима разработчика. */
+    private Button backBtn;
+    /** Заголовок «Режим разработчика». */
+    private Label devLabel;
     /**
      * Текущий выбранный алгоритм перестановки.
      */
@@ -273,12 +282,14 @@ public class MainView {
         this.controller = controller;
         registerHandlers();
 
-        // Создаем экраны один раз
+        // Создаем экраны
         this.mainScreenNode = buildMainScreen();
         this.advancedScreenNode = buildAdvancedScreen();
+        this.advancedScreenNode.setVisible(false); // Расширенный экран изначально скрыт
 
-        // Устанавливаем по умолчанию главный экран
-        switchToMainScreen();
+        // Складываем их в StackPane, чтобы они накладывались друг на друга
+        StackPane screenStack = new StackPane(mainScreenNode, advancedScreenNode);
+        root.setCenter(screenStack);
 
         updateEnabledState();
     }
@@ -316,17 +327,19 @@ public class MainView {
     }
 
     /**
-     * Переключает интерфейс на главный экран.
-     */
-    private void switchToMainScreen() {
-        root.setCenter(mainScreenNode);
-    }
-
-    /**
      * Переключает интерфейс на экран расширенных настроек.
      */
     private void switchToAdvancedScreen() {
-        root.setCenter(advancedScreenNode);
+        advancedScreenNode.setVisible(true);
+        mainScreenNode.setVisible(false);
+    }
+
+    /**
+     * Возвращает интерфейс на главный экран.
+     */
+    private void switchToMainScreen() {
+        mainScreenNode.setVisible(true);
+        advancedScreenNode.setVisible(false);
     }
 
     // ==========================================================
@@ -468,41 +481,152 @@ public class MainView {
     //  ЛЕВАЯ КОЛОНКА
     // ==========================================================
 
-    /**
-     * Строит главный экран приложения (то, что видит пользователь при запуске).
-     */
-    private Node buildMainScreen() {
-        BorderPane screen = new BorderPane();
-        screen.setStyle("-fx-background-color: #1e1e1e;"); // Основной фон
-
-        // 1. Левая колонка (бывший buildSidebar)
+    private Node buildSidebar() {
         VBox sidebar = new VBox(12);
         sidebar.setPadding(new Insets(12));
         sidebar.setPrefWidth(320);
         sidebar.setStyle("-fx-background-color: #2b2b2b;");
+
+        // --- Элементы, которые появляются ТОЛЬКО в режиме разработчика ---
+        backBtn = new Button("← Вернуться в обычный режим");
+        backBtn.setMaxWidth(Double.MAX_VALUE);
+        backBtn.setStyle("-fx-background-color: #0078d4; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;");
+        backBtn.setOnAction(e -> switchToNormalMode());
+        backBtn.setVisible(false);
+        backBtn.setManaged(false);
+
+        devLabel = new Label("РЕЖИМ РАЗРАБОТЧИКА");
+        devLabel.setStyle("-fx-text-fill: #f0a500; -fx-font-weight: bold; -fx-font-size: 14px;");
+        devLabel.setMaxWidth(Double.MAX_VALUE);
+        devLabel.setAlignment(Pos.CENTER);
+        devLabel.setVisible(false);
+        devLabel.setManaged(false);
+        // -----------------------------------------------------------------
+
         sidebar.getChildren().addAll(
+                backBtn,
+                devLabel,
                 buildDropZone(),
                 fileLabel,
                 new Separator(),
                 section("Режим", buildModeButtons()),
                 section("Готовый шифр", buildPresetButtons()),
-                buildAdvancedButton(), // Кнопка, которая теперь будет переключать экран
                 new Separator(),
                 buildOutputZone(),
                 outputLabel,
                 new Separator(),
                 buildRunButton()
         );
+
         ScrollPane scroll = new ScrollPane(sidebar);
         scroll.setFitToWidth(true);
         scroll.setPrefWidth(340);
         scroll.setStyle("-fx-background: #2b2b2b;");
-        screen.setLeft(scroll);
+        return scroll;
+    }
 
-        // 2. Правая колонка с предпросмотром (бывший buildPreviewArea)
-        screen.setCenter(buildPreviewArea());
+    /**
+     * Собирает основной экран приложения из левой панели и области предпросмотра.
+     */
+    private Node buildMainScreen() {
+        BorderPane mainPane = new BorderPane();
+        mainPane.setLeft(buildSidebar());
+        mainPane.setCenter(buildPreviewArea());
+        return mainPane;
+    }
 
-        return screen;
+    /**
+     * Создает полноценный экран расширенных настроек.
+     */
+    private Node buildAdvancedScreen() {
+        BorderPane pane = new BorderPane();
+        pane.setStyle("-fx-background-color: #1e1e1e;");
+
+        // Верхняя панель с кнопками
+        HBox topBar = new HBox(15);
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        topBar.setPadding(new Insets(15));
+        topBar.setStyle("-fx-background-color: #252526; -fx-border-color: #3a3a3a; -fx-border-width: 0 0 1 0;");
+
+        Button applyAndBackBtn = new Button("← Применить и вернуться");
+        applyAndBackBtn.setStyle("-fx-background-color: #0078d4; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;");
+        applyAndBackBtn.setOnAction(e -> {
+            if (permGroup.getSelectedToggle() != null && diffGroup.getSelectedToggle() != null) {
+                currentPerm = (PermutationMode) ((ToggleButton) permGroup.getSelectedToggle()).getUserData();
+                currentDiff = (DiffusionMode) ((ToggleButton) diffGroup.getSelectedToggle()).getUserData();
+
+                presetGroup.selectToggle(null);
+                isCustomCipherSelected = true;
+
+                if (customCipherLabel != null) {
+                    customCipherLabel.setText("Свой шифр: " + translate(currentPerm) + " + " + translate(currentDiff));
+                    customCipherLabel.setVisible(true);
+                    customCipherLabel.setManaged(true);
+                }
+                updateEnabledState();
+                switchToMainScreen();
+            } else {
+                showAlert("Пожалуйста, выберите и перестановку, и диффузию.");
+            }
+        });
+
+        Button cancelBtn = new Button("Отмена");
+        cancelBtn.setStyle("-fx-background-color: #444; -fx-text-fill: white; -fx-cursor: hand;");
+        cancelBtn.setOnAction(e -> switchToMainScreen());
+
+        Label title = new Label("Расширенные настройки шифра");
+        title.setStyle("-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        topBar.getChildren().addAll(title, spacer, cancelBtn, applyAndBackBtn);
+        pane.setTop(topBar);
+
+        // Центральная часть
+        buildPermutationButtons();
+        buildDiffusionButtons();
+
+        // Восстанавливаем выделение, если алгоритмы уже были выбраны
+        if (currentPerm != null && currentDiff != null) {
+            selectToggleByValue(permutationGrid, permGroup, currentPerm);
+            selectToggleByValue(diffusionGrid, diffGroup, currentDiff);
+        }
+
+        VBox content = new VBox(20);
+        content.setPadding(new Insets(30));
+        content.setAlignment(Pos.TOP_LEFT);
+
+        Label permLabel = new Label("Источник перестановки:");
+        permLabel.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;");
+
+        Label diffLabel = new Label("Источник диффузии:");
+        diffLabel.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;");
+
+        content.getChildren().addAll(permLabel, permutationGrid, diffLabel, diffusionGrid);
+
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        scroll.setStyle("-fx-background: #1e1e1e;");
+        pane.setCenter(scroll);
+
+        return pane;
+    }
+
+    /**
+     * Вспомогательный метод для программного выделения кнопки в сетке по её значению.
+     *
+     * @param grid  сетка с кнопками
+     * @param group группа, к которой привязаны кнопки
+     * @param value значение, которое нужно выделить
+     */
+    private void selectToggleByValue(GridPane grid, ToggleGroup group, Enum<?> value) {
+        for (Node node : grid.getChildren()) {
+            if (node instanceof ToggleButton btn && btn.getUserData() == value) {
+                btn.setSelected(true);
+                return;
+            }
+        }
     }
 
     /**
@@ -554,112 +678,71 @@ public class MainView {
             vbox.getChildren().add(btn);
         }
 
-        // Подпись для кастомного шифра
         customCipherLabel = new Label("Выбран свой шифр (см. настройки)");
         customCipherLabel.setStyle("-fx-text-fill: #f0a500; -fx-font-size: 11px; -fx-wrap-text: true;");
         customCipherLabel.setVisible(false);
         customCipherLabel.setManaged(false);
         vbox.getChildren().add(customCipherLabel);
 
+        // Кнопка расширенных настроек (скрыта по умолчанию)
+        advancedBtn = new Button("Расширенные настройки...");
+        advancedBtn.setMaxWidth(Double.MAX_VALUE);
+        advancedBtn.setStyle("-fx-background-color: #3a3a3a; -fx-text-fill: #ccc; -fx-cursor: hand;");
+
+        // ВМЕСТО showAdvancedDialog() ТЕПЕРЬ ПЕРЕКЛЮЧАЕМ ЭКРАН:
+        advancedBtn.setOnAction(e -> switchToAdvancedScreen());
+
+        advancedBtn.setVisible(false);
+        advancedBtn.setManaged(false);
+        vbox.getChildren().add(advancedBtn);
+
         return vbox;
     }
 
-    private Node buildAdvancedButton() {
-        Button btn = new Button("Расширенные настройки...");
-        btn.setMaxWidth(Double.MAX_VALUE);
-        btn.setStyle("-fx-background-color: #3a3a3a; -fx-text-fill: #ccc; -fx-cursor: hand;");
-        // Вместо модального окна переключаем экран!
-        btn.setOnAction(e -> switchToAdvancedScreen());
-        return btn;
+    /**
+     * Переключает интерфейс в режим разработчика.
+     * Показывает кнопку бенчмарка, расширенные настройки и кнопку "Назад".
+     */
+    private void switchToAdvancedMode() {
+        backBtn.setVisible(true);
+        backBtn.setManaged(true);
+        devLabel.setVisible(true);
+        devLabel.setManaged(true);
+        benchmarkBtn.setVisible(true);
+        benchmarkBtn.setManaged(true);
+        advancedBtn.setVisible(true);
+        advancedBtn.setManaged(true);
+        updateEnabledState();
     }
 
     /**
-     * Строит экран расширенных настроек с полным списком перестановок и диффузий.
+     * Возвращает интерфейс в обычный режим.
+     * Скрывает бенчмарк, расширенные настройки и кнопку "Назад".
+     * Если был выбран Бенчмарк, сбрасывает режим.
      */
-    private Node buildAdvancedScreen() {
-        BorderPane screen = new BorderPane();
-        screen.setStyle("-fx-background-color: #1e1e1e;");
-
-        // --- Верхняя панель с кнопкой "Назад" ---
-        HBox topBar = new HBox(15);
-        topBar.setAlignment(Pos.CENTER_LEFT);
-        topBar.setPadding(new Insets(15));
-        topBar.setStyle("-fx-background-color: #252526; -fx-border-color: #3a3a3a; -fx-border-width: 0 0 1 0;");
-
-        Button backBtn = new Button("← Назад");
-        backBtn.setStyle("-fx-background-color: #444; -fx-text-fill: white; -fx-cursor: hand;");
-        backBtn.setOnAction(e -> switchToMainScreen());
-
-        Label title = new Label("Расширенные настройки шифра");
-        title.setStyle("-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;");
-
-        topBar.getChildren().addAll(backBtn, title);
-        screen.setTop(topBar);
-
-        // --- Центральная часть с сетками ---
-        // Инициализируем сетки (если они еще не созданы)
-        buildPermutationButtons();
-        buildDiffusionButtons();
-
-        VBox content = new VBox(20);
-        content.setPadding(new Insets(20));
-        content.setAlignment(Pos.TOP_LEFT);
-
-        Label permLabel = new Label("Выберите источник перестановки:");
-        permLabel.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;");
-
-        Label diffLabel = new Label("Выберите источник диффузии:");
-        diffLabel.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;");
-
-        // Кнопка применения
-        Button applyBtn = new Button("Применить и вернуться");
-        applyBtn.setStyle("-fx-background-color: #0078d4; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 10 20; -fx-cursor: hand;");
-        applyBtn.setOnAction(e -> {
-            if (permGroup.getSelectedToggle() != null && diffGroup.getSelectedToggle() != null) {
-                currentPerm = (PermutationMode) ((ToggleButton) permGroup.getSelectedToggle()).getUserData();
-                currentDiff = (DiffusionMode) ((ToggleButton) diffGroup.getSelectedToggle()).getUserData();
-
-                presetGroup.selectToggle(null);
-                isCustomCipherSelected = true;
-
-                if (customCipherLabel != null) {
-                    customCipherLabel.setText("Свой шифр: " + translate(currentPerm) + " + " + translate(currentDiff));
-                    customCipherLabel.setVisible(true);
-                    customCipherLabel.setManaged(true);
-                }
-                updateEnabledState();
-                switchToMainScreen(); // Возвращаемся на главный экран
-            } else {
-                showAlert("Пожалуйста, выберите и перестановку, и диффузию.");
-            }
-        });
-
-        // Если текущий выбор есть, выделяем его в сетках
-        if (currentPerm != null && currentDiff != null) {
-            selectToggleByValue(permutationGrid, permGroup, currentPerm);
-            selectToggleByValue(diffusionGrid, diffGroup, currentDiff);
+    private void switchToNormalMode() {
+        // Если был выбран Бенчмарк, его нужно сбросить, так как кнопка исчезает
+        if (getSelectedMode() == CipherMode.BENCHMARK) {
+            modeGroup.selectToggle(null);
+            modeChosen = false;
+            inputChosen = false;
+            outputChosen = false;
+            selectedFile = null;
+            outputDir = null;
+            fileLabel.setText("Файл не выбран");
+            outputLabel.setText("Папка результата не выбрана");
+            clearPreviewImages();
         }
 
-        content.getChildren().addAll(permLabel, permutationGrid, diffLabel, diffusionGrid, applyBtn);
-        screen.setCenter(content);
-
-        return screen;
-    }
-
-    /**
-     * Вспомогательный метод для программного выделения кнопки в сетке по её значению.
-     *
-     * @param grid  сетка с кнопками
-     * @param group группа, к которой привязаны кнопки
-     * @param value значение, которое нужно выделить
-     */
-    private void selectToggleByValue(GridPane grid, ToggleGroup group, Enum<?> value) {
-        for (Node node : grid.getChildren()) {
-            if (node instanceof ToggleButton btn && btn.getUserData() == value) {
-                btn.setSelected(true);
-                return;
-            }
-        }
+        backBtn.setVisible(false);
+        backBtn.setManaged(false);
+        devLabel.setVisible(false);
+        devLabel.setManaged(false);
+        benchmarkBtn.setVisible(false);
+        benchmarkBtn.setManaged(false);
+        advancedBtn.setVisible(false);
+        advancedBtn.setManaged(false);
+        updateEnabledState();
     }
 
     // ==========================================================
@@ -782,11 +865,16 @@ public class MainView {
         grid.setHgap(6);
         grid.setVgap(6);
 
-        addToggle(grid, "Шифрование", CipherMode.ENCRYPT, modeGroup, 0, 0);
-        addToggle(grid, "Расшифровка", CipherMode.DECRYPT, modeGroup, 1, 0);
-        addToggle(grid, "Бенчмарк", CipherMode.BENCHMARK, modeGroup, 0, 1);
-        addToggle(grid, "Шифр. папки", CipherMode.BENCRYPT, modeGroup, 1, 1);
-        addToggle(grid, "Расшиф. папки", CipherMode.BENDECRYPT, modeGroup, 0, 2);
+        addToggle(grid, "Шифрование",     CipherMode.ENCRYPT,    modeGroup, 0, 0);
+        addToggle(grid, "Расшифровка",    CipherMode.DECRYPT,    modeGroup, 1, 0);
+
+        // Создаем кнопку бенчмарка и прячем её
+        benchmarkBtn = addToggle(grid, "Бенчмарк", CipherMode.BENCHMARK, modeGroup, 0, 2);
+        benchmarkBtn.setVisible(false);
+        benchmarkBtn.setManaged(false);
+
+        addToggle(grid, "Шифр. папки",    CipherMode.BENCRYPT,   modeGroup, 0, 1);
+        addToggle(grid, "Расшиф. папки",  CipherMode.BENDECRYPT, modeGroup, 1, 1);
 
         Separator sep = new Separator();
         sep.setPadding(new Insets(10, 0, 5, 0));
@@ -796,8 +884,8 @@ public class MainView {
         netLabel.setStyle("-fx-text-fill: #f0a500; -fx-font-size: 11px; -fx-padding: 2 0 2 0;");
         grid.add(netLabel, 0, 4, 2, 1);
 
-        ToggleButton sendBtn = addToggle(grid, "Отправить", CipherMode.NETWORK_SEND, modeGroup, 0, 5);
-        ToggleButton recvBtn = addToggle(grid, "Получить", CipherMode.NETWORK_RECEIVE, modeGroup, 1, 5);
+        ToggleButton sendBtn = addToggle(grid, "Отправить", CipherMode.NETWORK_SEND,    modeGroup, 0, 5);
+        ToggleButton recvBtn = addToggle(grid, "Получить",  CipherMode.NETWORK_RECEIVE, modeGroup, 1, 5);
 
         sendBtn.setTooltip(new Tooltip("Зашифровать изображение и отправить его на указанный IP"));
         recvBtn.setTooltip(new Tooltip("Показать ваш IP и ждать, пока вам отправят файл"));
@@ -817,7 +905,6 @@ public class MainView {
 
         clientIpBox = new HBox(5);
         clientIpBox.setAlignment(Pos.CENTER_LEFT);
-
         ipAddressField = new ComboBox<>();
         ipAddressField.setPromptText("Выберите IP получателя");
         ipAddressField.setPrefWidth(160);
@@ -826,7 +913,6 @@ public class MainView {
 
         Button findBtn = new Button("Найти");
         findBtn.setStyle("-fx-background-color: #0078d4; -fx-text-fill: white; -fx-font-size: 11px;");
-
         findBtn.setOnAction(e -> {
             findBtn.setDisable(true);
             findBtn.setText("Поиск...");
@@ -836,12 +922,8 @@ public class MainView {
                     findBtn.setDisable(false);
                     findBtn.setText("Найти");
                     ipAddressField.getItems().setAll(found);
-
-                    if (found.isEmpty()) {
-                        showAlert("Устройства не найдены.\n\nУбедитесь, что получатель нажал «Получить» и находится в той же сети.\nЛибо введите IP вручную.");
-                    } else {
-                        ipAddressField.show();
-                    }
+                    if (found.isEmpty()) showAlert("Устройства не найдены.\nВведите IP вручную.");
+                    else ipAddressField.show();
                 });
             }).start();
         });
@@ -1030,7 +1112,7 @@ public class MainView {
         dialog.setTitle("Настройки");
         dialog.setHeaderText("Папки по умолчанию для сохранения результатов");
 
-        ButtonType saveBtnType = new ButtonType("Сохранить", ButtonBar.ButtonData.OK_DONE);
+        ButtonType saveBtnType   = new ButtonType("Сохранить", ButtonBar.ButtonData.OK_DONE);
         ButtonType cancelBtnType = new ButtonType("Отмена", ButtonBar.ButtonData.CANCEL_CLOSE);
         dialog.getDialogPane().getButtonTypes().setAll(saveBtnType, cancelBtnType);
 
@@ -1112,6 +1194,19 @@ public class MainView {
         grid.add(resetLogs, 3, 2);
 
         dialog.getDialogPane().setContent(grid);
+
+        // Вместо старого setContent(grid) делаем так:
+        Button devModeBtn = new Button("🛠 Режим разработчика (Бенчмарк и все алгоритмы)");
+        devModeBtn.setMaxWidth(Double.MAX_VALUE);
+        devModeBtn.setStyle("-fx-background-color: #f0a500; -fx-text-fill: black; -fx-font-weight: bold; -fx-cursor: hand;");
+        devModeBtn.setOnAction(e -> {
+            dialog.close();
+            switchToAdvancedMode();
+        });
+
+        VBox contentBox = new VBox(15, grid, new Separator(), devModeBtn);
+        contentBox.setPadding(new Insets(10, 0, 0, 0));
+        dialog.getDialogPane().setContent(contentBox);
 
         dialog.showAndWait().ifPresent(bt -> {
             if (bt == saveBtnType) {
