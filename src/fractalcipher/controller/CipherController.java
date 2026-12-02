@@ -132,7 +132,10 @@ public class CipherController {
 
 
         AppLogger.info("--- Запуск операции ---");
-        AppLogger.info("Режим: " + mode.name() + ", Вход: " + input.getAbsolutePath());
+        AppLogger.info("Режим: " + mode.name());
+        if(input != null){
+            AppLogger.info("Входная папка: " + input.getAbsolutePath());
+        }
         if (output != null) {
             AppLogger.info("Выходная папка: " + output.getAbsolutePath());
         }

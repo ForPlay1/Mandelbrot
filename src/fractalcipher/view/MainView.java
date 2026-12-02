@@ -70,68 +70,148 @@ public class MainView {
 
     private final CipherController controller; // <-- Ссылка на контроллер
 
-    /** Корневой контейнер экрана. */
+    /**
+     * Корневой контейнер экрана.
+     */
     private final BorderPane root = new BorderPane();
 
-    /** Область предпросмотра выбранного или результирующего изображения. */
+    private Node mainScreenNode;
+
+    private Node advancedScreenNode;
+
+    /**
+     * Область предпросмотра выбранного или результирующего изображения.
+     */
     private final ImageView preview = new ImageView();
 
-    /** Кэш исходного изображения (для переключения режима предпросмотра). */
+    /**
+     * Кэш исходного изображения (для переключения режима предпросмотра).
+     */
     private Image originalPreviewImage;
-    /** Кэш результирующего изображения после шифрования/расшифровки. */
+    /**
+     * Кэш результирующего изображения после шифрования/расшифровки.
+     */
     private Image resultPreviewImage;
-    /** Флаг: сейчас в области предпросмотра отображается результат ({@code true}) или оригинал ({@code false}). */
+    /**
+     * Флаг: сейчас в области предпросмотра отображается результат ({@code true}) или оригинал ({@code false}).
+     */
     private boolean showingResult = false;
-    /** Кнопка-переключатель режима предпросмотра («Оригинал / Результат»). */
+    /**
+     * Кнопка-переключатель режима предпросмотра («Оригинал / Результат»).
+     */
     private ToggleButton previewSwitchButton;
-    /** Подпись текущего режима в верхней панели предпросмотра. */
+    /**
+     * Подпись текущего режима в верхней панели предпросмотра.
+     */
     private Label previewTitleLabel;
 
     // текущее состояние выбора
-    /** Выбранный входной файл или папка. */
+    /**
+     * Выбранный входной файл или папка.
+     */
     private File selectedFile;
-    /** Выбранная папка результата. */
+    /**
+     * Выбранная папка результата.
+     */
     private File outputDir;
-    /** Флаг: режим выбран (блокирует зону входа до этого момента). */
+    /**
+     * Флаг: режим выбран (блокирует зону входа до этого момента).
+     */
     private boolean modeChosen = false;
-    /** Флаг: входной файл/папка выбраны. */
+    /**
+     * Флаг: входной файл/папка выбраны.
+     */
     private boolean inputChosen = false;
-    /** Флаг: папка результата выбрана. */
+    /**
+     * Флаг: папка результата выбрана.
+     */
     private boolean outputChosen = false;
 
-    /** Группа кнопок режима. */
+    /**
+     * Группа кнопок режима.
+     */
     private final ToggleGroup modeGroup = new ToggleGroup();
-    /** Группа кнопок источника перестановки. */
+    /**
+     * Группа кнопок источника перестановки.
+     */
     private final ToggleGroup permGroup = new ToggleGroup();
-    /** Группа кнопок источника диффузии. */
+    /**
+     * Группа кнопок источника диффузии.
+     */
     private final ToggleGroup diffGroup = new ToggleGroup();
 
-    /** Метка под зоной входа: показывает выбранный файл/папку. */
+    /**
+     * Группа кнопок пресетов (готовых шифров).
+     */
+    private final ToggleGroup presetGroup = new ToggleGroup();
+
+    /**
+     * Текущий выбранный алгоритм перестановки.
+     */
+    private PermutationMode currentPerm = null;
+    /**
+     * Текущий выбранный алгоритм диффузии.
+     */
+    private DiffusionMode currentDiff = null;
+    /**
+     * Флаг: выбран кастомный шифр (через расширенные настройки), а не пресет.
+     */
+    private boolean isCustomCipherSelected = false;
+    /**
+     * Метка, показывающая выбранный кастомный шифр.
+     */
+    private Label customCipherLabel;
+
+    /**
+     * Метка под зоной входа: показывает выбранный файл/папку.
+     */
     private final Label fileLabel = new Label("Файл не выбран");
-    /** Метка под зоной выхода: показывает выбранную папку результата. */
+    /**
+     * Метка под зоной выхода: показывает выбранную папку результата.
+     */
     private final Label outputLabel = new Label("Папка результата не выбрана");
-    /** Поддерживаемые расширения изображений (для FileChooser и подсказок). */
+    /**
+     * Поддерживаемые расширения изображений (для FileChooser и подсказок).
+     */
     private final List<String> image_extensions = fractalcipher.domain.Image.getImageExtensions();
 
     // ссылки на элементы, чтобы управлять их доступностью
-    /** Сетка кнопок перестановки — для управления доступностью. */
+    /**
+     * Сетка кнопок перестановки — для управления доступностью.
+     */
     private GridPane permutationGrid;
-    /** Сетка кнопок диффузии — для управления доступностью. */
+    /**
+     * Сетка кнопок диффузии — для управления доступностью.
+     */
     private GridPane diffusionGrid;
-    /** Кнопка «Запустить». */
+    /**
+     * Кнопка «Запустить».
+     */
     private Button runButton;
-    /** Подсказка в зоне входа. */
+    /**
+     * Подсказка в зоне входа.
+     */
     private Label dropHint;
-    /** Кнопка выбора входного файла/папки. */
+    /**
+     * Кнопка выбора входного файла/папки.
+     */
     private Button chooseButton;
-    /** Контейнер зоны входа (для drag&drop и disable). */
+    /**
+     * Контейнер зоны входа (для drag&drop и disable).
+     */
     private VBox dropZoneBox;
 
-    /** Подсказка в зоне выхода. */
+    /**
+     * Подсказка в зоне выхода.
+     */
     private Label outputHint;
-    /** Кнопка выбора папки результата. */
+    /**
+     * Кнопка выбора папки результата.
+     */
     private Button chooseOutputButton;
-    /** Контейнер зоны выхода. */
+    /**
+     * Контейнер зоны выхода.
+     */
     private VBox outputZoneBox;
 
     // Поля для сетевых режимов
@@ -147,24 +227,43 @@ public class MainView {
 
     /**
      * "ЧИСТЫЙ" СЛОВАРЬ ДЛЯ ПЕРЕДАЧИ В Main:
-     *  CipherMode.class     → выбранный режим
-     *  PermutationMode.class→ выбранный источник перестановки
-     *  DiffusionMode.class  → выбранный источник диффузии
-     *  File.class           → входной файл или папка
-     *  Path.class           → папка, куда класть результат
+     * CipherMode.class     → выбранный режим
+     * PermutationMode.class→ выбранный источник перестановки
+     * DiffusionMode.class  → выбранный источник диффузии
+     * File.class           → входной файл или папка
+     * Path.class           → папка, куда класть результат
      */
     private static Map<Class<?>, Object> userParams = null;
 
     /**
      * @return последний опубликованный выбор (может быть {@code null},
-     *         если пользователь ещё ни разу не нажимал «Запустить»)
+     * если пользователь ещё ни разу не нажимал «Запустить»)
      */
     public static Map<Class<?>, Object> getUserParams() {
         return userParams;
     }
 
-    /** Обработчики выбора — сейчас только пишут в консоль (для отладки UI). */
+    /**
+     * Обработчики выбора — сейчас только пишут в консоль (для отладки UI).
+     */
     private final Map<Enum<?>, Consumer<Enum<?>>> handlers = new HashMap<>();
+
+    /**
+     * Внутренний класс для готового шифра (пресета).
+     */
+    private record CipherPreset(String displayName, PermutationMode perm, DiffusionMode diff) {
+    }
+
+    /**
+     * Топ-5 комбинаций по результатам исследования.
+     */
+    private final List<CipherPreset> topPresets = List.of(
+            new CipherPreset("1. Burning ship + Logistic", PermutationMode.BURNING_SHIP, DiffusionMode.LOGISTIC),
+            new CipherPreset("2. Mandelbrot + Logistic", PermutationMode.MANDELBROT, DiffusionMode.LOGISTIC),
+            new CipherPreset("3. Burning ship + Arnold", PermutationMode.BURNING_SHIP, DiffusionMode.ARNOLD),
+            new CipherPreset("4. Julia + Logistic", PermutationMode.JULIA, DiffusionMode.LOGISTIC),
+            new CipherPreset("5. Julia + Arnold", PermutationMode.JULIA, DiffusionMode.ARNOLD)
+    );
 
     /**
      * Создаёт экран: регистрирует обработчики, строит левую колонку
@@ -173,8 +272,14 @@ public class MainView {
     public MainView(CipherController controller) {
         this.controller = controller;
         registerHandlers();
-        root.setLeft(buildSidebar());
-        root.setCenter(buildPreviewArea());
+
+        // Создаем экраны один раз
+        this.mainScreenNode = buildMainScreen();
+        this.advancedScreenNode = buildAdvancedScreen();
+
+        // Устанавливаем по умолчанию главный экран
+        switchToMainScreen();
+
         updateEnabledState();
     }
 
@@ -211,72 +316,65 @@ public class MainView {
     }
 
     /**
-     * Русская подпись для режима. Логика представления — здесь, а не в домене.
-     *
-     * @param mode режим (может быть {@code null})
-     * @return русская подпись или {@code "—"}, если {@code mode == null}
+     * Переключает интерфейс на главный экран.
      */
+    private void switchToMainScreen() {
+        root.setCenter(mainScreenNode);
+    }
+
+    /**
+     * Переключает интерфейс на экран расширенных настроек.
+     */
+    private void switchToAdvancedScreen() {
+        root.setCenter(advancedScreenNode);
+    }
+
+    // ==========================================================
+    //  ПЕРЕВОДЫ
+    // ==========================================================
+
     private static String translate(CipherMode mode) {
         if (mode == null) return "—";
         return switch (mode) {
-            case ENCRYPT    -> "Шифрование";
-            case DECRYPT    -> "Расшифровка";
-            case BENCHMARK  -> "Бенчмарк";
-            case BENCRYPT   -> "Шифрование папки";
+            case ENCRYPT -> "Шифрование";
+            case DECRYPT -> "Расшифровка";
+            case BENCHMARK -> "Бенчмарк";
+            case BENCRYPT -> "Шифрование папки";
             case BENDECRYPT -> "Расшифровка папки";
-            case NETWORK_SEND    -> "Отправить по сети";
+            case NETWORK_SEND -> "Отправить по сети";
             case NETWORK_RECEIVE -> "Получить по сети";
-
         };
     }
 
-    /**
-     * Русская подпись для источника перестановки.
-     *
-     * @param mode источник (может быть {@code null})
-     * @return русская подпись или {@code "—"}
-     */
     private static String translate(PermutationMode mode) {
         if (mode == null) return "—";
         return switch (mode) {
-            case MANDELBROT   -> "Мандельброт";
-            case JULIA        -> "Жюлиа";
-            case CANTOR       -> "Кантор";
+            case MANDELBROT -> "Мандельброт";
+            case JULIA -> "Жюлиа";
+            case CANTOR -> "Кантор";
             case BURNING_SHIP -> "Горящий корабль";
-            case SIERPINSKI   -> "Серпинский";
-            case DRAGON       -> "Дракон";
+            case SIERPINSKI -> "Серпинский";
+            case DRAGON -> "Дракон";
         };
     }
 
-    /**
-     * Русская подпись для источника диффузии.
-     *
-     * @param mode источник (может быть {@code null})
-     * @return русская подпись или {@code "—"}
-     */
     private static String translate(DiffusionMode mode) {
         if (mode == null) return "—";
         return switch (mode) {
             case LOGISTIC -> "Логистическая";
-            case HENON    -> "Хенон";
-            case TENT     -> "Тент";
-            case LORENZ   -> "Лоренц";
-            case ROSSLER  -> "Рёсслер";
-            case ARNOLD   -> "Арнольд";
-            case NULL     -> "Нет";
+            case HENON -> "Хенон";
+            case TENT -> "Тент";
+            case LORENZ -> "Лоренц";
+            case ROSSLER -> "Рёсслер";
+            case ARNOLD -> "Арнольд";
+            case NULL -> "Нет";
         };
     }
 
-    /**
-     * Универсальная подпись для любого enum-значения (для логирования).
-     * <p>
-     * Если тип неизвестен — возвращает {@link Enum#name()}.
-     * </p>
-     */
     private static String translateAny(Enum<?> value) {
-        if (value instanceof CipherMode m)      return translate(m);
+        if (value instanceof CipherMode m) return translate(m);
         if (value instanceof PermutationMode m) return translate(m);
-        if (value instanceof DiffusionMode m)   return translate(m);
+        if (value instanceof DiffusionMode m) return translate(m);
         return String.valueOf(value);
     }
 
@@ -318,6 +416,7 @@ public class MainView {
     private void onOptionSelected(ToggleButton btn) {
         Object key = btn.getUserData();
         if (!(key instanceof Enum<?> enumKey)) return;
+
         Consumer<Enum<?>> handler = handlers.get(enumKey);
         if (handler != null) handler.accept(enumKey);
         else System.out.println("Нет обработчика для: " + enumKey);
@@ -332,7 +431,7 @@ public class MainView {
             clearPreviewImages();
 
             CipherMode mode = getSelectedMode();
-            boolean isSender   = (mode == CipherMode.NETWORK_SEND);
+            boolean isSender = (mode == CipherMode.NETWORK_SEND);
             boolean isReceiver = (mode == CipherMode.NETWORK_RECEIVE);
 
             if (networkBox != null) {
@@ -349,54 +448,9 @@ public class MainView {
     }
 
     // ==========================================================
-    //  СЛОВАРЬ "КНОПКА → ЗНАЧЕНИЕ"
+    //  ГЕТТЕРЫ И УТИЛИТЫ
     // ==========================================================
 
-    /**
-     * Собирает карту «нажатая кнопка → значение enum» из всех трёх групп.
-     * Если какая-то группа не имеет выбранной кнопки — показывает
-     * диалог и возвращает {@code null}.
-     *
-     * @return карта выбора или {@code null}, если не всё выбрано
-     */
-    private Map<ToggleButton, Enum<?>> buildSelectionMap() {
-        selectionByButton.clear();
-        ToggleGroup[] groups = { modeGroup, permGroup, diffGroup };
-        String[]   names    = { "режим", "источник перестановки", "источник диффузии" };
-        for (int i = 0; i < groups.length; i++) {
-            Toggle selected = groups[i].getSelectedToggle();
-            if (!(selected instanceof ToggleButton btn)) {
-                showAlert("Не выбран " + names[i]);
-                return null;
-            }
-            Object value = btn.getUserData();
-            if (!(value instanceof Enum<?> enumValue)) {
-                showAlert("У кнопки нет значения: " + btn.getText());
-                return null;
-            }
-            selectionByButton.put(btn, enumValue);
-        }
-        return selectionByButton;
-    }
-
-    /**
-     * Возвращает первое значение указанного enum из карты выбора.
-     *
-     * @param enumClass класс enum
-     * @param <E>       тип enum
-     * @return значение или {@code null}, если такого типа в карте нет
-     */
-    @SuppressWarnings("unchecked")
-    private <E extends Enum<E>> E selectedValue(Class<E> enumClass) {
-        for (Enum<?> value : selectionByButton.values()) {
-            if (enumClass.isInstance(value)) {
-                return (E) value;
-            }
-        }
-        return null;
-    }
-
-    /** @return выбранный режим или {@code null}, если ещё не выбран */
     private CipherMode getSelectedMode() {
         if (modeGroup.getSelectedToggle() instanceof ToggleButton btn) {
             return (CipherMode) btn.getUserData();
@@ -404,24 +458,24 @@ public class MainView {
         return null;
     }
 
-    /** @return {@code true}, если выбран пакетный режим (нужна папка, а не файл) */
     private boolean isFolderMode() {
         CipherMode m = getSelectedMode();
         return m == CipherMode.BENCRYPT || m == CipherMode.BENDECRYPT;
     }
+
 
     // ==========================================================
     //  ЛЕВАЯ КОЛОНКА
     // ==========================================================
 
     /**
-     * Строит левую панель: зона входа, режимы, методы, зона выхода,
-     * кнопка «Запустить».
-     * Оборачивает в {@link ScrollPane} — на маленьких экранах все
-     * элементы не влезают, и без прокрутки нижние кнопки были бы
-     * недоступны.
+     * Строит главный экран приложения (то, что видит пользователь при запуске).
      */
-    private Node buildSidebar() {
+    private Node buildMainScreen() {
+        BorderPane screen = new BorderPane();
+        screen.setStyle("-fx-background-color: #1e1e1e;"); // Основной фон
+
+        // 1. Левая колонка (бывший buildSidebar)
         VBox sidebar = new VBox(12);
         sidebar.setPadding(new Insets(12));
         sidebar.setPrefWidth(320);
@@ -431,8 +485,8 @@ public class MainView {
                 fileLabel,
                 new Separator(),
                 section("Режим", buildModeButtons()),
-                section("Источник перестановки", buildPermutationButtons()),
-                section("Источник диффузии", buildDiffusionButtons()),
+                section("Готовый шифр", buildPresetButtons()),
+                buildAdvancedButton(), // Кнопка, которая теперь будет переключать экран
                 new Separator(),
                 buildOutputZone(),
                 outputLabel,
@@ -443,7 +497,12 @@ public class MainView {
         scroll.setFitToWidth(true);
         scroll.setPrefWidth(340);
         scroll.setStyle("-fx-background: #2b2b2b;");
-        return scroll;
+        screen.setLeft(scroll);
+
+        // 2. Правая колонка с предпросмотром (бывший buildPreviewArea)
+        screen.setCenter(buildPreviewArea());
+
+        return screen;
     }
 
     /**
@@ -460,22 +519,153 @@ public class MainView {
     }
 
     // ==========================================================
-    //  ЗОНА DRAG & DROP (ВХОД)
+    //  ПРЕСЕТЫ И РАСШИРЕННЫЕ НАСТРОЙКИ
     // ==========================================================
 
     /**
-     * Строит зону входа: пунктирная рамка, подсказка и кнопка выбора.
-     * Поддерживает drag & drop файлов и папок. Правила проверки
-     * зависят от режима:
-     * <ul>
-     *   <li>{@link CipherMode#BENCHMARK} — можно и файл, и папку;</li>
-     *   <li>пакетные режимы — только папку;</li>
-     *   <li>одиночные — только файл.</li>
-     * </ul>
-     * До выбора режима зона отключена ({@code modeChosen == false}) —
-     * иначе пользователь мог бы перетащить файл, не зная, какую
-     * операцию он запускает.
+     * Строит блок кнопок с готовыми (топ-5) шифрами.
+     * При выборе пресета автоматически выставляются {@code currentPerm} и {@code currentDiff}.
      */
+    private Node buildPresetButtons() {
+        VBox vbox = new VBox(6);
+
+        for (CipherPreset preset : topPresets) {
+            ToggleButton btn = new ToggleButton(preset.displayName());
+            btn.setToggleGroup(presetGroup);
+            btn.setUserData(preset);
+            btn.setMaxWidth(Double.MAX_VALUE);
+            btn.setStyle("-fx-text-fill: white; -fx-background-color: #444; -fx-alignment: CENTER_LEFT;");
+
+            btn.selectedProperty().addListener((obs, was, is) -> {
+                if (is) {
+                    currentPerm = preset.perm();
+                    currentDiff = preset.diff();
+                    isCustomCipherSelected = false;
+                    if (customCipherLabel != null) {
+                        customCipherLabel.setVisible(false);
+                        customCipherLabel.setManaged(false);
+                    }
+                    btn.setStyle("-fx-text-fill: white; -fx-background-color: #0078d4; -fx-alignment: CENTER_LEFT;");
+                } else {
+                    btn.setStyle("-fx-text-fill: white; -fx-background-color: #444; -fx-alignment: CENTER_LEFT;");
+                }
+                updateEnabledState();
+            });
+            vbox.getChildren().add(btn);
+        }
+
+        // Подпись для кастомного шифра
+        customCipherLabel = new Label("Выбран свой шифр (см. настройки)");
+        customCipherLabel.setStyle("-fx-text-fill: #f0a500; -fx-font-size: 11px; -fx-wrap-text: true;");
+        customCipherLabel.setVisible(false);
+        customCipherLabel.setManaged(false);
+        vbox.getChildren().add(customCipherLabel);
+
+        return vbox;
+    }
+
+    private Node buildAdvancedButton() {
+        Button btn = new Button("Расширенные настройки...");
+        btn.setMaxWidth(Double.MAX_VALUE);
+        btn.setStyle("-fx-background-color: #3a3a3a; -fx-text-fill: #ccc; -fx-cursor: hand;");
+        // Вместо модального окна переключаем экран!
+        btn.setOnAction(e -> switchToAdvancedScreen());
+        return btn;
+    }
+
+    /**
+     * Строит экран расширенных настроек с полным списком перестановок и диффузий.
+     */
+    private Node buildAdvancedScreen() {
+        BorderPane screen = new BorderPane();
+        screen.setStyle("-fx-background-color: #1e1e1e;");
+
+        // --- Верхняя панель с кнопкой "Назад" ---
+        HBox topBar = new HBox(15);
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        topBar.setPadding(new Insets(15));
+        topBar.setStyle("-fx-background-color: #252526; -fx-border-color: #3a3a3a; -fx-border-width: 0 0 1 0;");
+
+        Button backBtn = new Button("← Назад");
+        backBtn.setStyle("-fx-background-color: #444; -fx-text-fill: white; -fx-cursor: hand;");
+        backBtn.setOnAction(e -> switchToMainScreen());
+
+        Label title = new Label("Расширенные настройки шифра");
+        title.setStyle("-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;");
+
+        topBar.getChildren().addAll(backBtn, title);
+        screen.setTop(topBar);
+
+        // --- Центральная часть с сетками ---
+        // Инициализируем сетки (если они еще не созданы)
+        buildPermutationButtons();
+        buildDiffusionButtons();
+
+        VBox content = new VBox(20);
+        content.setPadding(new Insets(20));
+        content.setAlignment(Pos.TOP_LEFT);
+
+        Label permLabel = new Label("Выберите источник перестановки:");
+        permLabel.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;");
+
+        Label diffLabel = new Label("Выберите источник диффузии:");
+        diffLabel.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;");
+
+        // Кнопка применения
+        Button applyBtn = new Button("Применить и вернуться");
+        applyBtn.setStyle("-fx-background-color: #0078d4; -fx-text-fill: white; -fx-font-size: 14px; -fx-padding: 10 20; -fx-cursor: hand;");
+        applyBtn.setOnAction(e -> {
+            if (permGroup.getSelectedToggle() != null && diffGroup.getSelectedToggle() != null) {
+                currentPerm = (PermutationMode) ((ToggleButton) permGroup.getSelectedToggle()).getUserData();
+                currentDiff = (DiffusionMode) ((ToggleButton) diffGroup.getSelectedToggle()).getUserData();
+
+                presetGroup.selectToggle(null);
+                isCustomCipherSelected = true;
+
+                if (customCipherLabel != null) {
+                    customCipherLabel.setText("Свой шифр: " + translate(currentPerm) + " + " + translate(currentDiff));
+                    customCipherLabel.setVisible(true);
+                    customCipherLabel.setManaged(true);
+                }
+                updateEnabledState();
+                switchToMainScreen(); // Возвращаемся на главный экран
+            } else {
+                showAlert("Пожалуйста, выберите и перестановку, и диффузию.");
+            }
+        });
+
+        // Если текущий выбор есть, выделяем его в сетках
+        if (currentPerm != null && currentDiff != null) {
+            selectToggleByValue(permutationGrid, permGroup, currentPerm);
+            selectToggleByValue(diffusionGrid, diffGroup, currentDiff);
+        }
+
+        content.getChildren().addAll(permLabel, permutationGrid, diffLabel, diffusionGrid, applyBtn);
+        screen.setCenter(content);
+
+        return screen;
+    }
+
+    /**
+     * Вспомогательный метод для программного выделения кнопки в сетке по её значению.
+     *
+     * @param grid  сетка с кнопками
+     * @param group группа, к которой привязаны кнопки
+     * @param value значение, которое нужно выделить
+     */
+    private void selectToggleByValue(GridPane grid, ToggleGroup group, Enum<?> value) {
+        for (Node node : grid.getChildren()) {
+            if (node instanceof ToggleButton btn && btn.getUserData() == value) {
+                btn.setSelected(true);
+                return;
+            }
+        }
+    }
+
+    // ==========================================================
+    //  ЗОНА DRAG & DROP (ВХОД)
+    // ==========================================================
+
     private Node buildDropZone() {
         dropZoneBox = new VBox(8);
         dropZoneBox.setAlignment(Pos.CENTER);
@@ -494,25 +684,29 @@ public class MainView {
         dropZoneBox.getChildren().addAll(dropHint, chooseButton);
 
         dropZoneBox.setOnDragOver(event -> {
-            if (!modeChosen) { event.consume(); return; }
+            if (!modeChosen) {
+                event.consume();
+                return;
+            }
             if (event.getDragboard().hasFiles()) {
                 event.acceptTransferModes(TransferMode.COPY);
             }
             event.consume();
         });
         dropZoneBox.setOnDragDropped(event -> {
-            if (!modeChosen) { event.setDropCompleted(false); event.consume(); return; }
+            if (!modeChosen) {
+                event.setDropCompleted(false);
+                event.consume();
+                return;
+            }
             Dragboard db = event.getDragboard();
             if (db.hasFiles()) {
                 File f = db.getFiles().get(0);
                 CipherMode mode = getSelectedMode();
-                // Если это БЕНЧМАРК — разрешаем кидать и папки, и файлы
                 if (mode == CipherMode.BENCHMARK) {
                     if (f.isDirectory()) onFolderSelected(f);
                     else if (f.isFile()) onFileSelected(f);
-                }
-                // Для остальных режимов проверяем isFolderMode()
-                else if (isFolderMode()) {
+                } else if (isFolderMode()) {
                     if (f.isDirectory()) onFolderSelected(f);
                     else showAlert("В этом режиме нужно перетащить папку");
                 } else {
@@ -532,14 +726,6 @@ public class MainView {
     //  ЗОНА ВЫБОРА ПАПКИ РЕЗУЛЬТАТА
     // ==========================================================
 
-    /**
-     * Строит зону выбора папки результата.
-     * Скрывается в режиме бенчмарка ({@link #updateEnabledState()}
-     * выставляет {@code visible=false, managed=false}) — бенчмарк
-     * сохраняет CSV в папку из {@link AppSettings#getCsvDir()},
-     * папка назначения ему не нужна.
-     * Также поддерживает drag & drop — но только папок.
-     */
     private Node buildOutputZone() {
         outputZoneBox = new VBox(8);
         outputZoneBox.setAlignment(Pos.CENTER);
@@ -558,7 +744,10 @@ public class MainView {
         outputZoneBox.getChildren().addAll(outputHint, chooseOutputButton);
 
         outputZoneBox.setOnDragOver(event -> {
-            if (!modeChosen || !inputChosen) { event.consume(); return; }
+            if (!modeChosen || !inputChosen) {
+                event.consume();
+                return;
+            }
             if (event.getDragboard().hasFiles()) {
                 event.acceptTransferModes(TransferMode.COPY);
             }
@@ -566,7 +755,9 @@ public class MainView {
         });
         outputZoneBox.setOnDragDropped(event -> {
             if (!modeChosen || !inputChosen) {
-                event.setDropCompleted(false); event.consume(); return;
+                event.setDropCompleted(false);
+                event.consume();
+                return;
             }
             Dragboard db = event.getDragboard();
             if (db.hasFiles()) {
@@ -586,76 +777,61 @@ public class MainView {
     //  ГРУППЫ КНОПОК
     // ==========================================================
 
-    /**
-     * Строит группу кнопок режима.
-     * Все кнопки в одной {@link ToggleGroup} — выбор одной снимает
-     * выбор с других (это поведение радио-кнопок).
-     */
     private Node buildModeButtons() {
         GridPane grid = new GridPane();
         grid.setHgap(6);
         grid.setVgap(6);
 
-        //локальные режимы
-        addToggle(grid, "Шифрование",     CipherMode.ENCRYPT,    modeGroup, 0, 0);
-        addToggle(grid, "Расшифровка",    CipherMode.DECRYPT,    modeGroup, 1, 0);
-        addToggle(grid, "Бенчмарк",       CipherMode.BENCHMARK,  modeGroup, 0, 1);
-        addToggle(grid, "Шифр. папки",    CipherMode.BENCRYPT,   modeGroup, 1, 1);
-        addToggle(grid, "Расшиф. папки",  CipherMode.BENDECRYPT, modeGroup, 0, 2);
+        addToggle(grid, "Шифрование", CipherMode.ENCRYPT, modeGroup, 0, 0);
+        addToggle(grid, "Расшифровка", CipherMode.DECRYPT, modeGroup, 1, 0);
+        addToggle(grid, "Бенчмарк", CipherMode.BENCHMARK, modeGroup, 0, 1);
+        addToggle(grid, "Шифр. папки", CipherMode.BENCRYPT, modeGroup, 1, 1);
+        addToggle(grid, "Расшиф. папки", CipherMode.BENDECRYPT, modeGroup, 0, 2);
 
-        // --- Разделитель ---
         Separator sep = new Separator();
         sep.setPadding(new Insets(10, 0, 5, 0));
         grid.add(sep, 0, 3, 2, 1);
 
-        // --- Сетевые режимы ---
         Label netLabel = new Label("Обмен по сети (в разработке)");
         netLabel.setStyle("-fx-text-fill: #f0a500; -fx-font-size: 11px; -fx-padding: 2 0 2 0;");
         grid.add(netLabel, 0, 4, 2, 1);
 
-        // Отправитель подключается к получателю. Получатель ждет.
-        ToggleButton sendBtn = addToggle(grid, "Отправить", CipherMode.NETWORK_SEND,    modeGroup, 0, 5);
-        ToggleButton recvBtn = addToggle(grid, "Получить",  CipherMode.NETWORK_RECEIVE, modeGroup, 1, 5);
+        ToggleButton sendBtn = addToggle(grid, "Отправить", CipherMode.NETWORK_SEND, modeGroup, 0, 5);
+        ToggleButton recvBtn = addToggle(grid, "Получить", CipherMode.NETWORK_RECEIVE, modeGroup, 1, 5);
 
         sendBtn.setTooltip(new Tooltip("Зашифровать изображение и отправить его на указанный IP"));
         recvBtn.setTooltip(new Tooltip("Показать ваш IP и ждать, пока вам отправят файл"));
         sendBtn.setOpacity(0.85);
         recvBtn.setOpacity(0.85);
 
-        // --- Блок сетевых настроек ---
         networkBox = new VBox(6);
         networkBox.setVisible(false);
         networkBox.setManaged(false);
         networkBox.setPadding(new Insets(5, 0, 5, 0));
 
-        // 1. Для ПОЛУЧАТЕЛЯ — показываем его IP
         serverIpLabel = new Label("Ваш IP: " + CipherUtils.getLocalIpAddress());
         serverIpLabel.setStyle("-fx-text-fill: #4caf50; -fx-font-weight: bold; -fx-font-size: 12px;");
         serverIpLabel.setWrapText(true);
         serverIpLabel.setVisible(false);
         serverIpLabel.setManaged(false);
 
-        // 2. Для ОТПРАВИТЕЛЯ — поле ввода IP получателя + кнопка поиска
         clientIpBox = new HBox(5);
         clientIpBox.setAlignment(Pos.CENTER_LEFT);
 
         ipAddressField = new ComboBox<>();
         ipAddressField.setPromptText("Выберите IP получателя");
         ipAddressField.setPrefWidth(160);
-        ipAddressField.setEditable(true); // Разрешаем вводить вручную, если поиск не сработал
+        ipAddressField.setEditable(true);
         ipAddressField.setStyle("-fx-background-color: #3a3a3a; -fx-text-fill: white;");
 
         Button findBtn = new Button("Найти");
         findBtn.setStyle("-fx-background-color: #0078d4; -fx-text-fill: white; -fx-font-size: 11px;");
 
-        // Обработчик поиска
         findBtn.setOnAction(e -> {
             findBtn.setDisable(true);
             findBtn.setText("Поиск...");
-
-            // Поиск в отдельном потоке, чтобы не вешать UI
             new Thread(() -> {
-                List<String> found = controller.discoverNetworkDevices(); // Нужно передать controller в MainView или использовать статик
+                List<String> found = controller.discoverNetworkDevices();
                 javafx.application.Platform.runLater(() -> {
                     findBtn.setDisable(false);
                     findBtn.setText("Найти");
@@ -664,7 +840,7 @@ public class MainView {
                     if (found.isEmpty()) {
                         showAlert("Устройства не найдены.\n\nУбедитесь, что получатель нажал «Получить» и находится в той же сети.\nЛибо введите IP вручную.");
                     } else {
-                        ipAddressField.show(); // Открываем выпадающий список
+                        ipAddressField.show();
                     }
                 });
             }).start();
@@ -684,63 +860,49 @@ public class MainView {
 
     /**
      * Строит группу кнопок выбора источника перестановки.
+     * (Используется в модальном окне расширенных настроек).
      */
     private Node buildPermutationButtons() {
-        GridPane grid = new GridPane();
-        grid.setHgap(6);
-        grid.setVgap(6);
-        addToggle(grid, "Мандельброт",     PermutationMode.MANDELBROT,   permGroup, 0, 0);
-        addToggle(grid, "Жюлиа",           PermutationMode.JULIA,        permGroup, 1, 0);
-        addToggle(grid, "Кантор",          PermutationMode.CANTOR,       permGroup, 0, 1);
-        addToggle(grid, "Горящий корабль", PermutationMode.BURNING_SHIP, permGroup, 1, 1);
-        addToggle(grid, "Серпинский",      PermutationMode.SIERPINSKI,   permGroup, 0, 2);
-        addToggle(grid, "Дракон",          PermutationMode.DRAGON,       permGroup, 1, 2);
-        permutationGrid = grid;
-        return grid;
+        if (permutationGrid != null) return permutationGrid;
+        permutationGrid = new GridPane();
+        permutationGrid.setHgap(6);
+        permutationGrid.setVgap(6);
+        addToggle(permutationGrid, "Мандельброт", PermutationMode.MANDELBROT, permGroup, 0, 0);
+        addToggle(permutationGrid, "Жюлиа", PermutationMode.JULIA, permGroup, 1, 0);
+        addToggle(permutationGrid, "Кантор", PermutationMode.CANTOR, permGroup, 0, 1);
+        addToggle(permutationGrid, "Горящий корабль", PermutationMode.BURNING_SHIP, permGroup, 1, 1);
+        addToggle(permutationGrid, "Серпинский", PermutationMode.SIERPINSKI, permGroup, 0, 2);
+        addToggle(permutationGrid, "Дракон", PermutationMode.DRAGON, permGroup, 1, 2);
+        return permutationGrid;
     }
 
     /**
      * Строит группу кнопок выбора источника диффузии.
+     * (Используется в модальном окне расширенных настроек).
      */
     private Node buildDiffusionButtons() {
-        GridPane grid = new GridPane();
-        grid.setHgap(6);
-        grid.setVgap(6);
-        addToggle(grid, "Логистическая", DiffusionMode.LOGISTIC, diffGroup, 0, 0);
-        addToggle(grid, "Хенон",         DiffusionMode.HENON,    diffGroup, 1, 0);
-        addToggle(grid, "Тент",          DiffusionMode.TENT,     diffGroup, 0, 1);
-        addToggle(grid, "Лоренц",        DiffusionMode.LORENZ,   diffGroup, 1, 1);
-        addToggle(grid, "Рёсслер",       DiffusionMode.ROSSLER,  diffGroup, 0, 2);
-        addToggle(grid, "Арнольд",       DiffusionMode.ARNOLD,   diffGroup, 1, 2);
-        addToggle(grid, "Нет",           DiffusionMode.NULL,     diffGroup, 0, 3);
-        diffusionGrid = grid;
-        return grid;
+        if (diffusionGrid != null) return diffusionGrid;
+        diffusionGrid = new GridPane();
+        diffusionGrid.setHgap(6);
+        diffusionGrid.setVgap(6);
+        addToggle(diffusionGrid, "Логистическая", DiffusionMode.LOGISTIC, diffGroup, 0, 0);
+        addToggle(diffusionGrid, "Хенон", DiffusionMode.HENON, diffGroup, 1, 0);
+        addToggle(diffusionGrid, "Тент", DiffusionMode.TENT, diffGroup, 0, 1);
+        addToggle(diffusionGrid, "Лоренц", DiffusionMode.LORENZ, diffGroup, 1, 1);
+        addToggle(diffusionGrid, "Рёсслер", DiffusionMode.ROSSLER, diffGroup, 0, 2);
+        addToggle(diffusionGrid, "Арнольд", DiffusionMode.ARNOLD, diffGroup, 1, 2);
+        addToggle(diffusionGrid, "Нет", DiffusionMode.NULL, diffGroup, 0, 3);
+        return diffusionGrid;
     }
 
-    /**
-     * Создаёт кнопку-переключатель и добавляет её в сетку.
-     * При выборе кнопка «подсвечивается» синим (акцентный цвет),
-     * при снятии — возвращается к серому. Также вызывается
-     * {@link #onOptionSelected(ToggleButton)}, чтобы сбросить
-     * несовместимый выбор и обновить доступность элементов.
-     *
-     * @param grid   сетка, куда добавить кнопку
-     * @param text   подпись кнопки
-     * @param value  значение enum, связанное с кнопкой
-     * @param group  группа (для радио-поведения)
-     * @param col    колонка
-     * @param row    строка
-     */
     private ToggleButton addToggle(GridPane grid, String text, Enum<?> value,
-                           ToggleGroup group, int col, int row) {
+                                   ToggleGroup group, int col, int row) {
         ToggleButton btn = new ToggleButton(text);
         btn.setToggleGroup(group);
         btn.setUserData(value);
         btn.setPrefWidth(140);
         btn.setStyle("-fx-text-fill: white; -fx-background-color: #444;");
 
-        // Запрещаем «отжимать» уже выбранный режим повторным кликом,
-        // чтобы getSelectedMode() никогда не сбрасывался в null случайно
         btn.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> {
             if (btn.isSelected() && group == modeGroup) {
                 event.consume();
@@ -749,7 +911,9 @@ public class MainView {
 
         btn.selectedProperty().addListener((obs, was, is) -> {
             if (is) {
-                onOptionSelected(btn);
+                if (group == modeGroup) {
+                    onOptionSelected(btn);
+                }
                 btn.setStyle("-fx-text-fill: white; -fx-background-color: #0078d4;");
             } else {
                 btn.setStyle("-fx-text-fill: white; -fx-background-color: #444;");
@@ -764,10 +928,6 @@ public class MainView {
     //  КНОПКА "ЗАПУСТИТЬ"
     // ==========================================================
 
-    /**
-     * Создаёт кнопку «Запустить». Активна только когда всё выбрано
-     * (см. {@link #updateEnabledState()}).
-     */
     private Node buildRunButton() {
         runButton = new Button("Запустить");
         runButton.setPrefWidth(Double.MAX_VALUE);
@@ -778,24 +938,13 @@ public class MainView {
     }
 
     // ==========================================================
-    //  ОБЛАСТЬ ПРЕДПРОСМОТРА, ПЕРЕКЛЮЧАТЕЛЬ И НАСТРОЙКИ
+    //  ОБЛАСТЬ ПРЕДПРОСМОТРА
     // ==========================================================
 
-    /**
-     * Строит область предпросмотра:
-     * <ul>
-     *   <li>верхняя панель с индикатором текущего изображения, кнопкой
-     *       переключения «Предпоказ оригинала / Результат» и кнопкой
-     *       настроек с шестерёнкой ({@code ⚙}) в правом верхнем углу;</li>
-     *   <li>центральная область, где картинка масштабируется под размер
-     *       панели с сохранением пропорций.</li>
-     * </ul>
-     */
     private Node buildPreviewArea() {
         BorderPane container = new BorderPane();
         container.setStyle("-fx-background-color: #1e1e1e;");
 
-        // Верхняя панель: заголовок слева, переключатель и шестерёнка настроек справа
         HBox topBar = new HBox(10);
         topBar.setAlignment(Pos.CENTER_LEFT);
         topBar.setPadding(new Insets(10, 14, 10, 14));
@@ -819,7 +968,7 @@ public class MainView {
         });
 
         Button settingsButton = new Button("⚙");
-        settingsButton.setTooltip(new Tooltip("Настройки папок по умолчанию (CSV, Keys, Logs)"));
+        settingsButton.setTooltip(new Tooltip("Настройки папок по умолчанию"));
         settingsButton.setStyle(
                 "-fx-text-fill: white; -fx-background-color: #3a3a3a; " +
                         "-fx-font-size: 15px; -fx-padding: 3 10; -fx-cursor: hand;"
@@ -829,7 +978,6 @@ public class MainView {
         topBar.getChildren().addAll(previewTitleLabel, spacer, previewSwitchButton, settingsButton);
         container.setTop(topBar);
 
-        // Центральная область с изображением
         StackPane imagePane = new StackPane(preview);
         imagePane.setStyle("-fx-background-color: #1e1e1e;");
         preview.setPreserveRatio(true);
@@ -840,14 +988,10 @@ public class MainView {
         return container;
     }
 
-    /**
-     * Обновляет картинку и подписи в области предпросмотра в соответствии с флагом
-     * {@link #showingResult} и наличием оригинального / результирующего изображений.
-     */
     private void updatePreviewDisplay() {
         if (previewTitleLabel == null || previewSwitchButton == null) return;
         boolean hasOriginal = (originalPreviewImage != null);
-        boolean hasResult   = (resultPreviewImage != null);
+        boolean hasResult = (resultPreviewImage != null);
         if (!hasOriginal && !hasResult) {
             preview.setImage(null);
             previewTitleLabel.setText("Предпросмотр");
@@ -855,7 +999,6 @@ public class MainView {
             previewSwitchButton.setText("Показать результат");
             return;
         }
-        // Переключатель доступен только когда загружены оба изображения
         previewSwitchButton.setDisable(!(hasOriginal && hasResult));
 
         if (showingResult && hasResult) {
@@ -864,57 +1007,39 @@ public class MainView {
             previewSwitchButton.setText("Показать исходную картинку");
         } else if (hasOriginal) {
             preview.setImage(originalPreviewImage);
-            previewTitleLabel.setText("Режим: Предпоказ шифруемой / исходной картинки");
+            previewTitleLabel.setText("Режим: Предпоказ исходной картинки");
             previewSwitchButton.setText("Показать результат");
         }
     }
 
-    /**
-     * Очищает кэш оригинального и результирующего изображений.
-     */
     private void clearPreviewImages() {
         this.originalPreviewImage = null;
         this.resultPreviewImage = null;
         this.showingResult = false;
-        if (previewSwitchButton != null) {
-            previewSwitchButton.setSelected(false);
-        }
+        if (previewSwitchButton != null) previewSwitchButton.setSelected(false);
         updatePreviewDisplay();
     }
 
     // ==========================================================
-    //  ДИАЛОГ НАСТРОЕК (ШЕСТЕРЁНКА)
+    //  ДИАЛОГ НАСТРОЕК
     // ==========================================================
 
-    /**
-     * Открывает модальное окно настроек папок по умолчанию для сохранения:
-     * <ul>
-     *   <li>CSV-отчётов бенчмарка ({@link AppSettings#getCsvDir()});</li>
-     *   <li>файлов ключей {@code .key} ({@link AppSettings#getKeysDir()});</li>
-     *   <li>файлов логов приложения ({@link AppSettings#getLogsDir()}).</li>
-     * </ul>
-     * При подтверждении («Сохранить») записывает пути в {@link AppSettings}
-     * и при изменении папки логов сразу перенастраивает {@link AppLogger}.
-     */
     private void showSettingsDialog() {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(getStage());
         dialog.setTitle("Настройки");
         dialog.setHeaderText("Папки по умолчанию для сохранения результатов");
 
-        ButtonType saveBtnType   = new ButtonType("Сохранить", ButtonBar.ButtonData.OK_DONE);
+        ButtonType saveBtnType = new ButtonType("Сохранить", ButtonBar.ButtonData.OK_DONE);
         ButtonType cancelBtnType = new ButtonType("Отмена", ButtonBar.ButtonData.CANCEL_CLOSE);
         dialog.getDialogPane().getButtonTypes().setAll(saveBtnType, cancelBtnType);
 
-        // Текущие значения из настроек
         TextField csvField = new TextField(AppSettings.getCsvDir().toAbsolutePath().toString());
         csvField.setEditable(false);
         csvField.setPrefWidth(340);
 
         Path currentKeys = AppSettings.getKeysDir();
-        TextField keysField = new TextField(currentKeys != null
-                ? currentKeys.toAbsolutePath().toString()
-                : "");
+        TextField keysField = new TextField(currentKeys != null ? currentKeys.toAbsolutePath().toString() : "");
         keysField.setPromptText("Рядом с зашифрованным файлом (по умолчанию)");
         keysField.setEditable(false);
         keysField.setPrefWidth(340);
@@ -923,14 +1048,13 @@ public class MainView {
         logsField.setEditable(false);
         logsField.setPrefWidth(340);
 
-        // Временные переменные для хранения выбора до нажатия «Сохранить»
-        final Path[] chosenCsv  = { AppSettings.getCsvDir() };
-        final Path[] chosenKeys = { AppSettings.getKeysDir() };
-        final Path[] chosenLogs = { AppSettings.getLogsDir() };
+        final Path[] chosenCsv = {AppSettings.getCsvDir()};
+        final Path[] chosenKeys = {AppSettings.getKeysDir()};
+        final Path[] chosenLogs = {AppSettings.getLogsDir()};
 
         Button browseCsv = new Button("Обзор...");
         browseCsv.setOnAction(e -> {
-            File dir = chooseDirectory("Выберите папку по умолчанию для CSV", chosenCsv[0]);
+            File dir = chooseDirectory("CSV", chosenCsv[0]);
             if (dir != null) {
                 chosenCsv[0] = dir.toPath();
                 csvField.setText(dir.getAbsolutePath());
@@ -944,7 +1068,7 @@ public class MainView {
 
         Button browseKeys = new Button("Обзор...");
         browseKeys.setOnAction(e -> {
-            File dir = chooseDirectory("Выберите папку по умолчанию для ключей (.key)", chosenKeys[0]);
+            File dir = chooseDirectory("Keys", chosenKeys[0]);
             if (dir != null) {
                 chosenKeys[0] = dir.toPath();
                 keysField.setText(dir.getAbsolutePath());
@@ -958,7 +1082,7 @@ public class MainView {
 
         Button browseLogs = new Button("Обзор...");
         browseLogs.setOnAction(e -> {
-            File dir = chooseDirectory("Выберите папку по умолчанию для логов", chosenLogs[0]);
+            File dir = chooseDirectory("Logs", chosenLogs[0]);
             if (dir != null) {
                 chosenLogs[0] = dir.toPath();
                 logsField.setText(dir.getAbsolutePath());
@@ -974,18 +1098,15 @@ public class MainView {
         grid.setHgap(8);
         grid.setVgap(12);
         grid.setPadding(new Insets(14));
-
-        grid.add(new Label("Папка для CSV (бенчмарк):"), 0, 0);
+        grid.add(new Label("Папка для CSV:"), 0, 0);
         grid.add(csvField, 1, 0);
         grid.add(browseCsv, 2, 0);
         grid.add(resetCsv, 3, 0);
-
-        grid.add(new Label("Папка для ключей (.key):"), 0, 1);
+        grid.add(new Label("Папка для ключей:"), 0, 1);
         grid.add(keysField, 1, 1);
         grid.add(browseKeys, 2, 1);
         grid.add(resetKeys, 3, 1);
-
-        grid.add(new Label("Папка для логов (logs):"), 0, 2);
+        grid.add(new Label("Папка для логов:"), 0, 2);
         grid.add(logsField, 1, 2);
         grid.add(browseLogs, 2, 2);
         grid.add(resetLogs, 3, 2);
@@ -999,19 +1120,12 @@ public class MainView {
                 AppSettings.setKeysDir(chosenKeys[0]);
                 AppSettings.setLogsDir(chosenLogs[0]);
                 Path newLogsDir = AppSettings.getLogsDir().toAbsolutePath().normalize();
-                if (!oldLogsDir.equals(newLogsDir)) {
-                    AppLogger.reconfigure(newLogsDir);
-                }
-                AppLogger.info("Настройки папок обновлены: CSV=" + AppSettings.getCsvDir()
-                        + ", Keys=" + (AppSettings.getKeysDir() != null ? AppSettings.getKeysDir() : "рядом с файлом")
-                        + ", Logs=" + AppSettings.getLogsDir());
+                if (!oldLogsDir.equals(newLogsDir)) AppLogger.reconfigure(newLogsDir);
+                AppLogger.info("Настройки папок обновлены.");
             }
         });
     }
 
-    /**
-     * Вспомогательный метод открытия {@link DirectoryChooser} с начальной директорией.
-     */
     private File chooseDirectory(String title, Path initialPath) {
         DirectoryChooser chooser = new DirectoryChooser();
         chooser.setTitle(title);
@@ -1022,21 +1136,15 @@ public class MainView {
     }
 
     // ==========================================================
-    //  ЛОГИКА ВЫБОРА ФАЙЛОВ И ЗАПУСКА
+    //  ЛОГИКА ВЫБОРА ФАЙЛОВ
     // ==========================================================
 
-    /**
-     * Обработчик нажатия «Выбрать входной файл/папку».
-     * <p>
-     * Для бенчмарка спрашивает диалогом, что тестировать (одиночный файл
-     * или папку). Для пакетных режимов ({@code BENCRYPT}, {@code BENDECRYPT}) —
-     * открывает выбор папки, для одиночных ({@code ENCRYPT}, {@code DECRYPT}) —
-     * выбор файла изображения.
-     * </p>
-     */
     private void onChooseInput() {
         CipherMode mode = getSelectedMode();
-        if (mode == null) { showAlert("Сначала выберите режим работы."); return; }
+        if (mode == null) {
+            showAlert("Сначала выберите режим работы.");
+            return;
+        }
 
         if (mode == CipherMode.NETWORK_RECEIVE) {
             showAlert("В режиме «Получить» входной файл не нужен — данные придут по сети.");
@@ -1047,20 +1155,13 @@ public class MainView {
             Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
             alert.setTitle("Бенчмарк");
             alert.setHeaderText("Что вы хотите протестировать?");
-            alert.setContentText("Выберите вариант:");
-
             ButtonType btnFile = new ButtonType("Одно изображение");
             ButtonType btnFolder = new ButtonType("Папка с изображениями");
             ButtonType btnCancel = new ButtonType("Отмена", ButtonBar.ButtonData.CANCEL_CLOSE);
-
             alert.getButtonTypes().setAll(btnFile, btnFolder, btnCancel);
-
             alert.showAndWait().ifPresent(type -> {
-                if (type == btnFile) {
-                    onChooseFile();
-                } else if (type == btnFolder) {
-                    onChooseFolder();
-                }
+                if (type == btnFile) onChooseFile();
+                else if (type == btnFolder) onChooseFolder();
             });
         } else if (mode == CipherMode.BENCRYPT || mode == CipherMode.BENDECRYPT) {
             onChooseFolder();
@@ -1069,14 +1170,9 @@ public class MainView {
         }
     }
 
-    /**
-     * Открывает диалог выбора файла с фильтром по поддерживаемым расширениям
-     * из {@link fractalcipher.domain.Image#getImageExtensions()}.
-     */
     private void onChooseFile() {
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Выберите изображение");
-
         String[] patterns = image_extensions.stream()
                 .map(ext -> {
                     String clean = ext.trim().toLowerCase();
@@ -1085,20 +1181,15 @@ public class MainView {
                     return "*." + clean;
                 })
                 .toArray(String[]::new);
-
         if (patterns.length > 0) {
-            FileChooser.ExtensionFilter imgFilter =
-                    new FileChooser.ExtensionFilter("Изображения", patterns);
+            FileChooser.ExtensionFilter imgFilter = new FileChooser.ExtensionFilter("Изображения", patterns);
             chooser.getExtensionFilters().add(imgFilter);
             chooser.setSelectedExtensionFilter(imgFilter);
         }
-
         File f = chooser.showOpenDialog(getStage());
         if (f != null) onFileSelected(f);
     }
 
-
-    /** Открывает диалог выбора папки с изображениями. */
     private void onChooseFolder() {
         DirectoryChooser chooser = new DirectoryChooser();
         chooser.setTitle("Выберите папку с изображениями");
@@ -1106,7 +1197,6 @@ public class MainView {
         if (dir != null) onFolderSelected(dir);
     }
 
-    /** Открывает диалог выбора папки результата. */
     private void onChooseOutput() {
         DirectoryChooser chooser = new DirectoryChooser();
         chooser.setTitle("Выберите папку для результата");
@@ -1114,12 +1204,6 @@ public class MainView {
         if (dir != null) onOutputSelected(dir);
     }
 
-    /**
-     * Запоминает выбранный файл, загружает предпоказ исходного изображения
-     * и сбрасывает предыдущий результат.
-     *
-     * @param file входной файл
-     */
     private void onFileSelected(File file) {
         this.selectedFile = file;
         this.inputChosen = true;
@@ -1129,9 +1213,7 @@ public class MainView {
             this.originalPreviewImage = new Image(file.toURI().toString());
             this.resultPreviewImage = null;
             this.showingResult = false;
-            if (previewSwitchButton != null) {
-                previewSwitchButton.setSelected(false);
-            }
+            if (previewSwitchButton != null) previewSwitchButton.setSelected(false);
             updatePreviewDisplay();
         } catch (Exception ex) {
             clearPreviewImages();
@@ -1139,13 +1221,6 @@ public class MainView {
         updateEnabledState();
     }
 
-    /**
-     * Запоминает выбранную папку в качестве входа. Предпросмотр
-     * очищается: показывать «первую картинку из папки» было бы
-     * произвольно.
-     *
-     * @param dir папка с изображениями
-     */
     private void onFolderSelected(File dir) {
         this.selectedFile = dir;
         this.inputChosen = true;
@@ -1155,11 +1230,6 @@ public class MainView {
         updateEnabledState();
     }
 
-    /**
-     * Запоминает папку результата.
-     *
-     * @param dir папка для сохранения
-     */
     private void onOutputSelected(File dir) {
         this.outputDir = dir;
         this.outputChosen = true;
@@ -1168,22 +1238,6 @@ public class MainView {
         updateEnabledState();
     }
 
-    /**
-     * Обработчик нажатия «Запустить».
-     * Порядок действий:
-     * <ol>
-     *   <li>Проверяет полноту выбора (режим, вход, выход — если нужен,
-     *       методы — если нужны).</li>
-     *   <li>Для не-бенчмарк режимов вызывает {@link #resolveConflicts}
-     *       — пользователь разрешает коллизии имён в целевой папке.</li>
-     *   <li>Строит новый объект {@code Map} и публикует его
-     *       через {@link #userParams}.</li>
-     *   <li>Печатает параметры в консоль для отладки.</li>
-     * </ol>
-     * Worker-поток в {@link fractalcipher.run.Main} увидит новую ссылку
-     * и запустит обработку, после чего готовое изображение отобразится
-     * в основном окне через {@link #onOperationCompleted(File)}.
-     */
     private void onRun() {
         CipherMode mode = getSelectedMode();
         if (mode == null) {
@@ -1191,150 +1245,91 @@ public class MainView {
             return;
         }
 
-        // === Правила доступности для каждого режима ===
-        // needOutput: false для Бенчмарка (CSV пишется сам) и Отправки (output не нужен)
-        // needInput:  false для Получения (данные придут по сети)
-        // needMethods: методы нужны только для шифрования (ENCRYPT, BENCRYPT, NETWORK_SEND)
-        boolean needOutput  = (mode != CipherMode.BENCHMARK && mode != CipherMode.NETWORK_SEND);
-        boolean needInput   = (mode != CipherMode.NETWORK_RECEIVE);
-        boolean needMethods = (mode == CipherMode.ENCRYPT || mode == CipherMode.BENCRYPT
-                || mode == CipherMode.NETWORK_SEND);
+        boolean needOutput = (mode != CipherMode.BENCHMARK && mode != CipherMode.NETWORK_SEND);
+        boolean needInput = (mode != CipherMode.NETWORK_RECEIVE);
+        boolean needMethods = (mode == CipherMode.ENCRYPT || mode == CipherMode.BENCRYPT || mode == CipherMode.NETWORK_SEND);
 
-        // === Проверка обязательных полей ===
         if (!modeChosen
-                || (needInput  && (!inputChosen  || selectedFile == null))
+                || (needInput && (!inputChosen || selectedFile == null))
                 || (needOutput && (!outputChosen || outputDir == null))) {
-            showAlert("Выберите режим"
-                    + (needInput  ? " и входной файл/папку" : "")
-                    + (needOutput ? " и папку результата"  : ""));
+            showAlert("Выберите режим" + (needInput ? " и входной файл/папку" : "")
+                    + (needOutput ? " и папку результата" : ""));
             return;
         }
 
         if (needMethods) {
-            if (permGroup.getSelectedToggle() == null || diffGroup.getSelectedToggle() == null) {
-                showAlert("Для шифрования необходимо выбрать методы перестановки и диффузии");
+            if (currentPerm == null || currentDiff == null) {
+                showAlert("Выберите готовый шифр или настройте свой в «Расширенных настройках».");
                 return;
             }
         }
 
-        // === Разрешение конфликтов имён — ТОЛЬКО для локальных режимов ===
-        // Для бенчмарка и сетевых режимов конфликтов имён не бывает.
         Set<File> skipFiles = Collections.emptySet();
-        if (mode != CipherMode.BENCHMARK
-                && mode != CipherMode.NETWORK_SEND
-                && mode != CipherMode.NETWORK_RECEIVE) {
+        if (mode != CipherMode.BENCHMARK && mode != CipherMode.NETWORK_SEND && mode != CipherMode.NETWORK_RECEIVE) {
             Set<File> result = resolveConflicts(mode);
             if (result == null) {
-                AppLogger.warning("Запуск режима " + mode + " отменён пользователем.");
+                AppLogger.warning("Запуск режима " + mode + " отменён пользователем из-за конфликтов имён.");
                 return;
             }
             skipFiles = result;
         }
 
-        // === Сборка словаря параметров ===
         Map<Class<?>, Object> nextParams = new HashMap<>();
         nextParams.put(CipherMode.class, mode);
         nextParams.put(File[].class, skipFiles.toArray(new File[0]));
 
-        if (permGroup.getSelectedToggle() instanceof ToggleButton permBtn) {
-            nextParams.put(PermutationMode.class, permBtn.getUserData());
-        }
-        if (diffGroup.getSelectedToggle() instanceof ToggleButton diffBtn) {
-            nextParams.put(DiffusionMode.class, diffBtn.getUserData());
-        }
-        if (selectedFile != null) {
-            nextParams.put(File.class, selectedFile);
-        }
-        if (needOutput && outputDir != null) {
-            nextParams.put(Path.class, outputDir.toPath());
-        }
+        // Используем сохраненные currentPerm и currentDiff вместо чтения из групп
+        if (currentPerm != null) nextParams.put(PermutationMode.class, currentPerm);
+        if (currentDiff != null) nextParams.put(DiffusionMode.class, currentDiff);
 
-        // === IP — только для отправителя ===
+        if (selectedFile != null) nextParams.put(File.class, selectedFile);
+        if (needOutput && outputDir != null) nextParams.put(Path.class, outputDir.toPath());
+
         if (mode == CipherMode.NETWORK_SEND) {
             String ip = "";
             if (ipAddressField != null) {
-                String editorText = ipAddressField.getEditor() != null
-                        ? ipAddressField.getEditor().getText().trim() : "";
+                String editorText = ipAddressField.getEditor() != null ? ipAddressField.getEditor().getText().trim() : "";
                 String value = ipAddressField.getValue();
                 ip = !editorText.isEmpty() ? editorText : (value != null ? value.trim() : "");
             }
             if (ip.isEmpty()) {
-                showAlert("Введите IP-адрес получателя!\n\n" +
-                        "Нажмите «Найти», чтобы автоматически найти устройства в сети, " +
-                        "или введите IP вручную.");
+                showAlert("Введите IP-адрес получателя!\nНажмите «Найти», чтобы автоматически найти устройства в сети.");
                 return;
             }
             nextParams.put(String.class, ip);
         }
 
-        // Публикуем выбор для worker-потока
         userParams = nextParams;
 
         System.out.println("Запуск режима: " + translate(mode));
-        if (needMethods) {
-            System.out.println("  перестановка = " + nextParams.get(PermutationMode.class));
-            System.out.println("  диффузия     = " + nextParams.get(DiffusionMode.class));
-        } else if (mode == CipherMode.BENCHMARK) {
-            System.out.println("  методы будут перебраны автоматически");
-        } else {
-            System.out.println("  методы будут взяты из файлов ключей (.key)");
-        }
-        // Проверка на null для входного файла
+        System.out.println("  перестановка = " + currentPerm);
+        System.out.println("  диффузия     = " + currentDiff);
         if (selectedFile != null) {
             System.out.println("  вход         = " + selectedFile.getAbsolutePath());
         } else {
             System.out.println("  вход         = — (данные будут получены по сети)");
         }
-
-        // Проверка на null для выходной папки
         if (needOutput && outputDir != null) {
             System.out.println("  результат    = " + outputDir.getAbsolutePath());
         }
-
         if (mode == CipherMode.NETWORK_SEND) {
             System.out.println("  IP получателя = " + nextParams.get(String.class));
         }
     }
 
     // ==========================================================
-    //  РАЗРЕШЕНИЕ КОНФЛИКТОВ (диалог в стиле Windows)
+    //  РАЗРЕШЕНИЕ КОНФЛИКТОВ
     // ==========================================================
 
-    /**
-     * Результат одного диалога конфликта.
-     *
-     * @param replace    {@code true} — заменить существующий файл,
-     *                   {@code false} — пропустить
-     * @param applyToAll {@code true} — применить это же решение
-     *                   к оставшимся конфликтам без диалогов
-     */
-    private record ConflictChoice(boolean replace, boolean applyToAll) {}
+    private record ConflictChoice(boolean replace, boolean applyToAll) {
+    }
 
-    /**
-     * Обнаруживает конфликты имён в целевой папке и спрашивает
-     * пользователя, как их разрешить.
-     * Для каждого исходного файла вычисляется целевое имя через
-     * {@link #computeTargetName} (то же правило, что и в
-     * {@link fractalcipher.controller.CipherController}); если такой
-     * файл уже существует — это конфликт.
-     * Пользователю показывается по одному диалогу на конфликт — как
-     * в проводнике Windows. Галочка «Применить ко всем» позволяет
-     * не спрашивать про оставшиеся.
-     *
-     * @param mode режим (влияет на правило именования: encrypt/decrypt)
-     * @return {@code null} — пользователь нажал «Отмена» на любом
-     *         конфликте (вся операция отменяется);
-     *         {@code Set} — исходные файлы, которые нужно
-     *         пропустить. Пустой набор = заменять всё.
-     */
     private Set<File> resolveConflicts(CipherMode mode) {
-        // Защитная проверка: метод имеет смысл только при заданной папке результата
         if (outputDir == null || selectedFile == null) {
             AppLogger.warning("resolveConflicts вызван без outputDir/selectedFile — пропускаем.");
             return new HashSet<>();
         }
 
-        // 1. Собираем источники (как в старом askOverwritePolicy)
         List<File> sources = new ArrayList<>();
         if (mode == CipherMode.BENCRYPT || mode == CipherMode.BENDECRYPT) {
             File[] arr = selectedFile.listFiles(f -> f.isFile() && (
@@ -1346,7 +1341,6 @@ public class MainView {
             sources.add(selectedFile);
         }
 
-        // 2. Находим конфликты (цель уже существует) — в порядке обхода
         List<File> conflictSources = new ArrayList<>();
         Map<File, File> srcToTarget = new HashMap<>();
         for (File src : sources) {
@@ -1360,77 +1354,28 @@ public class MainView {
 
         Set<File> toSkip = new HashSet<>();
         if (conflictSources.isEmpty()) {
-            AppLogger.info("Конфликтов имён не обнаружено (режим " + mode
-                    + ", папка: " + outputDir.getAbsolutePath() + ").");
+            AppLogger.info("Конфликтов имён не обнаружено.");
             return toSkip;
         }
 
-        AppLogger.warning(String.format(
-                "Обнаружено конфликтов: %d из %d исходных файлов (режим %s, папка %s)",
-                conflictSources.size(), sources.size(), mode, outputDir.getAbsolutePath()));
+        AppLogger.warning(String.format("Обнаружено конфликтов: %d из %d", conflictSources.size(), sources.size()));
 
-        // 3. По одному диалогу на каждый конфликт, пока не нажали «применить ко всем»
-        Boolean applyToAllReplace = null;   // null — ещё не спрашивали
+        Boolean applyToAllReplace = null;
         for (int i = 0; i < conflictSources.size(); i++) {
-            File src    = conflictSources.get(i);
+            File src = conflictSources.get(i);
             File target = srcToTarget.get(src);
-
             if (applyToAllReplace != null) {
                 if (!applyToAllReplace) toSkip.add(src);
-                String action = applyToAllReplace ? "Заменить" : "Пропустить";
-                AppLogger.info(String.format(
-                        "Конфликт %d/%d [%s]: авто-выбор — %s (по «применить ко всем»)",
-                        i + 1, conflictSources.size(), src.getName(), action));
                 continue;
             }
-
-            AppLogger.info(String.format(
-                    "Конфликт %d/%d: %s → %s (цель уже существует)",
-                    i + 1, conflictSources.size(), src.getName(), target.getName()));
-
             ConflictChoice choice = showReplaceDialog(src, target, i + 1, conflictSources.size());
-            if (choice == null) {
-                AppLogger.warning(String.format(
-                        "Выбрана «Отмена» на конфликте %d/%d [%s] — операция отменена.",
-                        i + 1, conflictSources.size(), src.getName()));
-                return null;               // Отмена — прерываем всё
-            }
-
-            String action = choice.replace() ? "Заменить" : "Пропустить";
-            AppLogger.info(String.format(
-                    "Конфликт %d/%d [%s]: выбор — %s%s",
-                    i + 1, conflictSources.size(), src.getName(), action,
-                    choice.applyToAll() ? " (применить ко всем оставшимся)" : ""));
-
+            if (choice == null) return null;
             if (!choice.replace()) toSkip.add(src);
-            if (choice.applyToAll()) {
-                AppLogger.info(String.format(
-                        "Дальнейшие конфликты (%d шт.) будут разрешены автоматически: «%s».",
-                        conflictSources.size() - i - 1, action));
-                applyToAllReplace = choice.replace();
-            }
+            if (choice.applyToAll()) applyToAllReplace = choice.replace();
         }
-
-        AppLogger.info(String.format(
-                "Разрешение конфликтов завершено: заменено=%d, пропущено=%d.",
-                conflictSources.size() - toSkip.size(), toSkip.size()));
         return toSkip;
     }
 
-    /**
-     * Считает имя целевого файла — то же правило, что использует
-     * {@link fractalcipher.controller.CipherController}.
-     * Почему это критично. Если правило здесь и в контроллере
-     * разойдётся, проверка конфликтов будет проверять не те файлы,
-     * которые реально пишет контроллер, — и пользователь молча
-     * потеряет данные. Обе стороны должны использовать
-     * {@link CipherUtils#safeStem} / {@link CipherUtils#baseName}
-     * и одинаковый суффикс.
-     *
-     * @param mode режим (шифрование/расшифровка)
-     * @param src  исходный файл
-     * @return имя целевого файла (без пути)
-     */
     private String computeTargetName(CipherMode mode, File src) {
         boolean decryptMode = (mode == CipherMode.DECRYPT || mode == CipherMode.BENDECRYPT);
         return decryptMode
@@ -1438,71 +1383,38 @@ public class MainView {
                 : CipherUtils.safeStem(src.getName()) + CipherUtils.ENCRYPTED_SUFFIX + ".png";
     }
 
-    /**
-     * Показывает диалог «Файл уже существует» в стиле проводника Windows.
-     * Содержит информацию о существующем и исходном файлах (размер,
-     * дата, полный путь) и галочку «Применить ко всем оставшимся».
-     *
-     * @param source исходный файл
-     * @param target существующий целевой файл
-     * @param index  номер конфликта (1-based)
-     * @param total  общее число конфликтов
-     * @return выбор пользователя или {@code null}, если нажали «Отмена»
-     */
     private ConflictChoice showReplaceDialog(File source, File target, int index, int total) {
         Dialog<ConflictChoice> dialog = new Dialog<>();
         dialog.setTitle("Файл уже существует");
         dialog.setHeaderText(null);
-
-        // Иконка-предупреждение
         Label icon = new Label("⚠");
         icon.setStyle("-fx-font-size: 36px; -fx-text-fill: #f0a500; -fx-padding: 0 10 0 0;");
         dialog.getDialogPane().setGraphic(icon);
 
         ButtonType btnReplace = new ButtonType("Заменить", ButtonBar.ButtonData.YES);
-        ButtonType btnSkip    = new ButtonType("Пропустить", ButtonBar.ButtonData.NO);
-        ButtonType btnCancel  = new ButtonType("Отмена", ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType btnSkip = new ButtonType("Пропустить", ButtonBar.ButtonData.NO);
+        ButtonType btnCancel = new ButtonType("Отмена", ButtonBar.ButtonData.CANCEL_CLOSE);
         dialog.getDialogPane().getButtonTypes().setAll(btnReplace, btnSkip, btnCancel);
 
-        Label header = new Label(
-                "В этой папке уже есть файл с именем \"" + target.getName() + "\".");
+        Label header = new Label("В этой папке уже есть файл \"" + target.getName() + "\".");
         header.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;");
 
-        Label existingTitle = new Label("Существующий файл:");
-        existingTitle.setStyle("-fx-font-weight: bold; -fx-text-fill: #0078d4;");
-        Label existingInfo = new Label(
-                "  " + formatSize(target.length())
-                        + "   " + formatDate(target.lastModified())
-                        + "\n  " + target.getAbsolutePath());
-        existingInfo.setStyle("-fx-font-size: 12px; -fx-text-fill: #555;");
+        Label existInfo = new Label("  " + formatSize(target.length()) + "   "
+                + formatDate(target.lastModified()) + "\n  " + target.getAbsolutePath());
+        existInfo.setStyle("-fx-font-size: 12px; -fx-text-fill: #555;");
 
-        Label newTitle = new Label("Исходный файл:");
-        newTitle.setStyle("-fx-font-weight: bold; -fx-text-fill: #0078d4;");
-        Label newInfo = new Label(
-                "  " + formatSize(source.length())
-                        + "   " + formatDate(source.lastModified())
-                        + "\n  " + source.getAbsolutePath());
+        Label newInfo = new Label("  " + formatSize(source.length()) + "   "
+                + formatDate(source.lastModified()) + "\n  " + source.getAbsolutePath());
         newInfo.setStyle("-fx-font-size: 12px; -fx-text-fill: #555;");
 
         CheckBox applyToAll = new CheckBox();
         if (total <= 1) {
-            // Единственный конфликт — «применить ко всем» бессмысленно
             applyToAll.setVisible(false);
             applyToAll.setManaged(false);
-        } else {
-            applyToAll.setText("Применить ко всем оставшимся файлам ("
-                    + (total - index) + " из " + total + ")");
-        }
+        } else applyToAll.setText("Применить ко всем оставшимся (" + (total - index) + " из " + total + ")");
 
-        VBox content = new VBox(8,
-                header,
-                new Separator(),
-                existingTitle, existingInfo,
-                new Separator(),
-                newTitle, newInfo,
-                new Separator(),
-                applyToAll
-        );
+        VBox content = new VBox(8, header, new Separator(), new Label("Существующий файл:"), existInfo,
+                new Separator(), new Label("Исходный файл:"), newInfo, new Separator(), applyToAll);
         content.setPadding(new Insets(10));
         content.setPrefWidth(560);
         dialog.getDialogPane().setContent(content);
@@ -1511,39 +1423,24 @@ public class MainView {
             if (bt == null || bt == btnCancel) return null;
             return new ConflictChoice(bt == btnReplace, applyToAll.isSelected());
         });
-
         return dialog.showAndWait().orElse(null);
     }
 
-    /**
-     * Форматирует размер файла для отображения пользователю.
-     *
-     * @param bytes размер в байтах
-     * @return строка вида {@code "12 Б"}, {@code "1.2 КБ"}, {@code "3.4 МБ"}
-     */
     private static String formatSize(long bytes) {
         if (bytes < 1024) return bytes + " Б";
         if (bytes < 1024 * 1024) return String.format("%.1f КБ", bytes / 1024.0);
         return String.format("%.1f МБ", bytes / (1024.0 * 1024.0));
     }
 
-    /**
-     * Форматирует дату изменения файла для отображения пользователю.
-     *
-     * @param millis миллисекунды с epoch
-     * @return строка в формате {@code dd.MM.yyyy HH:mm}
-     */
     private static String formatDate(long millis) {
         return new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm")
                 .format(new java.util.Date(millis));
     }
 
-    /** Показывает простое информационное сообщение. */
     private void showAlert(String msg) {
         new Alert(Alert.AlertType.INFORMATION, msg).showAndWait();
     }
 
-    /** @return текущий {@link Stage} (для диалогов выбора файлов/папок) */
     private Stage getStage() {
         return (Stage) root.getScene().getWindow();
     }
@@ -1552,33 +1449,21 @@ public class MainView {
     //  УПРАВЛЕНИЕ ДОСТУПНОСТЬЮ
     // ==========================================================
 
-    /**
-     * Обновляет состояние всех интерактивных элементов в зависимости
-     * от текущего выбора.
-     * Ключевые правила:
-     * <ul>
-     *   <li>до выбора режима заблокированы и вход, и методы;</li>
-     *   <li>методы нужны только для {@code ENCRYPT} и {@code BENCRYPT}
-     *       (расшифровка берёт их из ключа, бенчмарк перебирает сам);</li>
-     *   <li>зона выхода скрыта в бенчмарке ({@code visible=false,
-     *       managed=false} — чтобы не занимала место в layout);</li>
-     *   <li>кнопка «Запустить» активна только когда выбрано всё
-     *       необходимое для текущего режима.</li>
-     * </ul>
-     * Вызывается после любого изменения выбора (кнопки, файл, папка)
-     * и при старте.
-     */
     private void updateEnabledState() {
         CipherMode mode = getSelectedMode();
-        boolean needOutput  = (mode != CipherMode.BENCHMARK && mode != CipherMode.NETWORK_SEND);
-        boolean needInput   = (mode != CipherMode.NETWORK_RECEIVE);
+        boolean needOutput = (mode != CipherMode.BENCHMARK && mode != CipherMode.NETWORK_SEND);
+        boolean needInput = (mode != CipherMode.NETWORK_RECEIVE);
         boolean needMethods = (mode == CipherMode.ENCRYPT || mode == CipherMode.BENCRYPT || mode == CipherMode.NETWORK_SEND);
 
-        // Перестановка и диффузия — только после выбора режима (и если они вообще нужны)
-        setGridDisabled(permutationGrid, !modeChosen || !needMethods);
-        setGridDisabled(diffusionGrid,   !modeChosen || !needMethods);
+        // Блокируем/разблокируем кнопки пресетов
+        for (javafx.scene.control.Toggle t : presetGroup.getToggles()) {
+            if (t instanceof ToggleButton btn) {
+                btn.setDisable(!modeChosen || !needMethods);
+                // Визуально приглушаем неактивные кнопки
+                btn.setOpacity((!modeChosen || !needMethods) ? 0.4 : 1.0);
+            }
+        }
 
-        // Зона входа: доступна только для режимов, которым нужен файл
         if (dropZoneBox != null) {
             dropZoneBox.setDisable(!modeChosen || !needInput);
         }
@@ -1599,56 +1484,36 @@ public class MainView {
             outputLabel.setManaged(needOutput);
         }
 
-        // Подсказки в зоне Drag & Drop
         if (dropHint != null) {
             if (!modeChosen) {
                 dropHint.setText("Сначала выберите режим");
             } else if (mode == CipherMode.NETWORK_RECEIVE) {
                 dropHint.setText("Входной файл не требуется — данные придут по сети");
             } else if (mode == CipherMode.BENCHMARK) {
-                dropHint.setText("Перетащите файл ИЛИ папку сюда\nФорматы: "
-                        + String.join(", ", image_extensions));
+                dropHint.setText("Перетащите файл ИЛИ папку сюда\nФорматы: " + String.join(", ", image_extensions));
             } else if (isFolderMode()) {
-                dropHint.setText("Перетащите папку с изображениями\nФорматы: "
-                        + String.join(", ", image_extensions));
+                dropHint.setText("Перетащите папку с изображениями\nФорматы: " + String.join(", ", image_extensions));
             } else {
-                dropHint.setText("Перетащите файл сюда\nФорматы: "
-                        + String.join(", ", image_extensions));
+                dropHint.setText("Перетащите файл сюда\nФорматы: " + String.join(", ", image_extensions));
             }
         }
 
-        // Подсказки в зоне выхода (если она видима)
         if (outputHint != null && needOutput) {
-            if (!modeChosen)          outputHint.setText("Сначала выберите режим");
-            else if (mode == CipherMode.NETWORK_RECEIVE) outputHint.setText("Выберите папку для сохранения принятого файла");
+            if (!modeChosen) outputHint.setText("Сначала выберите режим");
+            else if (mode == CipherMode.NETWORK_RECEIVE)
+                outputHint.setText("Выберите папку для сохранения принятого файла");
             else if (!inputChosen && needInput) outputHint.setText("Сначала выберите входной файл/папку");
-            else                      outputHint.setText("Перетащите папку для результата сюда");
+            else outputHint.setText("Перетащите папку для результата сюда");
         }
 
-        // «Запустить» — проверяем, что выбрано всё необходимое
         if (runButton != null) {
             boolean methodsChosen = true;
             if (needMethods) {
-                methodsChosen = (permGroup.getSelectedToggle() != null)
-                        && (diffGroup.getSelectedToggle() != null);
+                methodsChosen = (currentPerm != null && currentDiff != null);
             }
             boolean outputIsReady = needOutput ? outputChosen : true;
             boolean inputIsReady = needInput ? (inputChosen && selectedFile != null) : true;
             runButton.setDisable(!(modeChosen && inputIsReady && outputIsReady && methodsChosen));
         }
-    }
-
-    /**
-     * Включает/выключает сетку кнопок и меняет прозрачность, чтобы
-     * отключённое состояние было визуально понятно.
-     *
-     * @param grid     сетка (может быть {@code null} при первом вызове
-     *                 до построения UI)
-     * @param disabled {@code true} — заблокировать
-     */
-    private void setGridDisabled(GridPane grid, boolean disabled) {
-        if (grid == null) return;
-        grid.setDisable(disabled);
-        grid.setOpacity(disabled ? 0.4 : 1.0);
     }
 }
