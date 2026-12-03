@@ -166,7 +166,7 @@ public class Image {
      * @return список поддерживаемых приложением расширений изображений
      */
     public static List<String> getImageExtensions() {
-        return List.of("png", "jpg", "jpeg", "bmp", "gif");
+        return List.of("png", "jpg", "jpeg");
     }
 
     /** @return идентификатор изображения */
